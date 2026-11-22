@@ -31,6 +31,7 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
 # ---------------------------------------------------------------------------
 HOLDOUT_FRACTION = 0.20   # brief: a random 20% of training children, stratified by both labels
 N_FOLDS = 5               # same folds for every row of Table 1
+N_INNER_FOLDS = 5         # CV inside each training fold, for thresholds a row tunes
 
 # The held-out children stay locked until the final configuration is frozen
 # (planned for Tue 1 Dec). Only then is this switched to True, and the

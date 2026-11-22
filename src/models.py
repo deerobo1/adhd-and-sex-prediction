@@ -1,0 +1,228 @@
+"""
+The cross-validation harness shared by every Table 1 row.
+
+A model is a Spec: one unfitted scikit-learn estimator per target, a
+threshold rule and a sample-weight scheme. evaluate() runs a Spec on the
+fixed folds, so every row comes from the same code, the same folds and the
+same metric function. Everything an estimator learns (imputation, scaling,
+encoding, PCA, ...) lives inside the estimator, so it is re-fitted on the
+training folds of every split and never sees the fold being scored.
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+from sklearn.base import clone
+from sklearn.model_selection import StratifiedKFold
+from sklearn.pipeline import Pipeline
+
+from src.data import stratum
+from src.metrics import ADHD, SEX, TARGETS, best_threshold, metric_weights, sample_weights, score_row
+
+METRICS = ["adhd_f1", "sex_f1", "project_score", "adhd_accuracy", "sex_accuracy"]
+TABLE1_COLUMNS = {
+    "adhd_f1": "ADHD F1 (weighted)",
+    "sex_f1": "Sex F1 (weighted)",
+    "project_score": "Project score (mean of the two)",
+    "adhd_accuracy": "ADHD accuracy",
+    "sex_accuracy": "Sex accuracy",
+}
+
+
+@dataclass
+class Spec:
+    """One Table 1 row.
+
+    models     {target: unfitted estimator}. Cloned before every fit, so the
+               same object can be shared between targets and rows.
+    threshold  probability cut-off: a number, "tuned" (chosen by CV inside
+               the training data, never on the fold being scored), or a
+               dict with one of those per target.
+    weights    sample-weight scheme passed to fit(); see metrics.sample_weights.
+    """
+
+    name: str
+    models: dict
+    threshold: float | str | dict = 0.5
+    weights: str = "none"
+    note: str = ""
+
+    def threshold_rule(self, target: str):
+        return self.threshold[target] if isinstance(self.threshold, dict) else self.threshold
+
+    def tunes_threshold(self) -> bool:
+        return any(self.threshold_rule(t) == "tuned" for t in TARGETS)
+
+
+@dataclass
+class Result:
+    spec: Spec
+    fold_scores: pd.DataFrame  # one row per fold
+    oof_proba: pd.DataFrame    # out-of-fold probability for every development child
+    seconds: float
+
+    def mean(self, metric: str) -> float:
+        return float(self.fold_scores[metric].mean())
+
+    def sd(self, metric: str) -> float:
+        """Standard deviation over the folds (sample SD, ddof=1)."""
+        return float(self.fold_scores[metric].std(ddof=1))
+
+
+# ---------------------------------------------------------------------------
+# Folds
+# ---------------------------------------------------------------------------
+def make_folds(Y: pd.DataFrame, n_folds: int, seed: int) -> np.ndarray:
+    """Fold number (0 .. n_folds-1) for every row of Y, stratified by the
+    four ADHD x sex groups."""
+    folds = np.full(len(Y), -1)
+    splitter = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=seed)
+    for k, (_, val) in enumerate(splitter.split(np.zeros(len(Y)), stratum(Y))):
+        folds[val] = k
+    assert (folds >= 0).all()
+    return folds
+
+
+def fold_splits(folds: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
+    return [(np.flatnonzero(folds != k), np.flatnonzero(folds == k)) for k in np.unique(folds)]
+
+
+def inner_splits(Y: pd.DataFrame, n_inner: int, seed: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    splitter = StratifiedKFold(n_splits=n_inner, shuffle=True, random_state=seed)
+    return list(splitter.split(np.zeros(len(Y)), stratum(Y)))
+
+
+# ---------------------------------------------------------------------------
+# Fitting and predicting one estimator
+# ---------------------------------------------------------------------------
+def fit_estimator(estimator, X: pd.DataFrame, Y: pd.DataFrame, target: str, weights) -> None:
+    """Fit on one target. An estimator with `uses_all_targets = True` (e.g. a
+    two-stage model) receives both label columns instead of one."""
+    y = Y if getattr(estimator, "uses_all_targets", False) else Y[target].to_numpy()
+    if weights is None:
+        estimator.fit(X, y)
+    elif isinstance(estimator, Pipeline):
+        estimator.fit(X, y, **{f"{estimator.steps[-1][0]}__sample_weight": weights})
+    else:
+        estimator.fit(X, y, sample_weight=weights)
+
+
+def positive_proba(estimator, X: pd.DataFrame) -> np.ndarray:
+    """Probability of class 1. Estimators must implement predict_proba."""
+    classes = list(estimator.classes_)
+    if 1 not in classes:
+        return np.zeros(len(X))
+    return estimator.predict_proba(X)[:, classes.index(1)]
+
+
+def out_of_fold_proba(model, X, Y, target, weight_scheme, splits) -> np.ndarray:
+    """Probability for every row of X from a clone fitted without that row."""
+    proba = np.full(len(Y), np.nan)
+    for train, val in splits:
+        estimator = clone(model)
+        Y_train = Y.iloc[train]
+        fit_estimator(estimator, X.iloc[train], Y_train, target, sample_weights(Y_train, target, weight_scheme))
+        proba[val] = positive_proba(estimator, X.iloc[val])
+    assert not np.isnan(proba).any()
+    return proba
+
+
+def choose_threshold(spec: Spec, target: str, X, Y, splits) -> float:
+    """The cut-off a Spec uses for one target, given its training data.
+    For "tuned", it maximises weighted F1 on out-of-fold probabilities
+    computed from `splits` of that training data only."""
+    rule = spec.threshold_rule(target)
+    if rule != "tuned":
+        return float(rule)
+    proba = out_of_fold_proba(spec.models[target], X, Y, target, spec.weights, splits)
+    return best_threshold(Y[target], proba, metric_weights(Y[ADHD], Y[SEX]))
+
+
+# ---------------------------------------------------------------------------
+# Cross-validated evaluation (one Table 1 row)
+# ---------------------------------------------------------------------------
+def evaluate(spec: Spec, X: pd.DataFrame, Y: pd.DataFrame, folds: np.ndarray,
+             n_inner: int = 5, seed: int = 0, verbose: bool = True) -> Result:
+    start = time.perf_counter()
+    oof = {t: np.full(len(Y), np.nan) for t in TARGETS}
+    rows = []
+    for k, (train, val) in zip(np.unique(folds), fold_splits(folds)):
+        X_train, Y_train, X_val, Y_val = X.iloc[train], Y.iloc[train], X.iloc[val], Y.iloc[val]
+        splits = inner_splits(Y_train, n_inner, seed) if spec.tunes_threshold() else None
+        pred, thr = {}, {}
+        for target in TARGETS:
+            thr[target] = choose_threshold(spec, target, X_train, Y_train, splits)
+            estimator = clone(spec.models[target])
+            fit_estimator(estimator, X_train, Y_train, target, sample_weights(Y_train, target, spec.weights))
+            proba = positive_proba(estimator, X_val)
+            oof[target][val] = proba
+            pred[target] = (proba >= thr[target]).astype(int)
+        rows.append({
+            "fold": int(k), "n": len(val),
+            **score_row(Y_val[ADHD], Y_val[SEX], pred[ADHD], pred[SEX]),
+            "threshold_adhd": thr[ADHD], "threshold_sex": thr[SEX],
+            "positive_rate_adhd": float(pred[ADHD].mean()), "positive_rate_sex": float(pred[SEX].mean()),
+        })
+    result = Result(spec, pd.DataFrame(rows), pd.DataFrame(oof, index=X.index), time.perf_counter() - start)
+    if verbose:
+        print(f"{spec.name:<48s} project score {result.mean('project_score'):.3f} ± "
+              f"{result.sd('project_score'):.3f}   ({result.seconds:.0f} s)")
+    return result
+
+
+# ---------------------------------------------------------------------------
+# The final model (Section 8)
+# ---------------------------------------------------------------------------
+@dataclass
+class FinalModel:
+    spec: Spec
+    estimators: dict
+    thresholds: dict
+
+    def predict_proba(self, X: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame({t: positive_proba(self.estimators[t], X) for t in TARGETS}, index=X.index)
+
+    def predict(self, X: pd.DataFrame) -> pd.DataFrame:
+        proba = self.predict_proba(X)
+        return pd.DataFrame({t: (proba[t] >= self.thresholds[t]).astype(int) for t in TARGETS}, index=X.index)
+
+
+def fit_final(spec: Spec, X: pd.DataFrame, Y: pd.DataFrame, folds: np.ndarray) -> FinalModel:
+    """Fit a Spec on all development children. A "tuned" threshold is chosen
+    from out-of-fold probabilities on the same fixed folds."""
+    splits = fold_splits(folds)
+    estimators, thresholds = {}, {}
+    for target in TARGETS:
+        thresholds[target] = choose_threshold(spec, target, X, Y, splits)
+        estimator = clone(spec.models[target])
+        fit_estimator(estimator, X, Y, target, sample_weights(Y, target, spec.weights))
+        estimators[target] = estimator
+    return FinalModel(spec, estimators, thresholds)
+
+
+# ---------------------------------------------------------------------------
+# Table 1
+# ---------------------------------------------------------------------------
+def table1(results) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(formatted Table 1 in the brief's layout, the same numbers unrounded)."""
+    text_rows, numeric_rows = [], []
+    for r in results:
+        numeric = {"model": r.spec.name}
+        for m in METRICS:
+            numeric[f"{m}_mean"], numeric[f"{m}_sd"] = r.mean(m), r.sd(m)
+        numeric_rows.append(numeric)
+        text = {"Model": r.spec.name}
+        for m in ("adhd_f1", "sex_f1", "project_score"):
+            text[TABLE1_COLUMNS[m]] = f"{r.mean(m):.3f} ± {r.sd(m):.3f}"
+        for m in ("adhd_accuracy", "sex_accuracy"):
+            text[TABLE1_COLUMNS[m]] = f"{r.mean(m):.3f}"
+        text_rows.append(text)
+    return pd.DataFrame(text_rows), pd.DataFrame(numeric_rows)
+
+
+def fold_scores_long(results) -> pd.DataFrame:
+    """Every fold of every row, for per-fold figures and checks."""
+    return pd.concat([r.fold_scores.assign(model=r.spec.name) for r in results], ignore_index=True)

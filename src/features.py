@@ -1,0 +1,54 @@
+"""
+Feature blocks. Each block is a scikit-learn transformer placed inside the
+model pipeline, so everything it learns (medians, scaling, encodings, PCA,
+clustering, ...) is fitted on the training folds of each split only.
+
+Block M (metadata) is the baseline version. Planned: questionnaire profile
+features in M (Fri 27 Nov); blocks C, G and T for the connectome.
+"""
+from __future__ import annotations
+
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+from src import data
+
+# The Barratt Simplified Measure of Social Status scores parent education
+# (3-21) and occupation (0-45) so they can be added up into a social-status
+# score, so they are used as numbers rather than as unordered categories.
+BARRATT = ["Barratt_Barratt_P1_Edu", "Barratt_Barratt_P1_Occ",
+           "Barratt_Barratt_P2_Edu", "Barratt_Barratt_P2_Occ"]
+NUMERIC = data.META_QUANTITATIVE + BARRATT
+NOMINAL = ["PreInt_Demos_Fam_Child_Ethnicity", "PreInt_Demos_Fam_Child_Race"]
+
+# Left out by default: enrolment year (an administrative field; the Kaggle
+# test children enrolled in later years than any training child) and the
+# testing site and scan location, which reflect recruitment rather than the
+# child. Table 1 has one row that keeps site and scan location.
+SITE = ["Basic_Demos_Study_Site", "MRI_Track_Scan_Location"]
+
+
+def metadata_block(keep_site: bool = False) -> ColumnTransformer:
+    """Block M: questionnaire, age and parent scores, plus child ethnicity and race.
+
+    numeric  median imputation with a missing-value flag per column, then
+             standardisation (flags included)
+    nominal  missing values become their own code (-1), then one-hot
+             encoding; codes seen fewer than 10 times in the training fold
+             are grouped, and codes never seen in training map to that group
+    """
+    numeric = Pipeline([
+        ("impute", SimpleImputer(strategy="median", add_indicator=True)),
+        ("scale", StandardScaler()),
+    ])
+    nominal = Pipeline([
+        ("impute", SimpleImputer(strategy="constant", fill_value=-1)),
+        ("onehot", OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=10, sparse_output=False)),
+    ])
+    nominal_columns = NOMINAL + (SITE if keep_site else [])
+    return ColumnTransformer(
+        [("numeric", numeric, NUMERIC), ("nominal", nominal, nominal_columns)],
+        remainder="drop",
+    )

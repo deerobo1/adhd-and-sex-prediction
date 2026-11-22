@@ -1,0 +1,5 @@
+﻿Model,ADHD F1 (weighted),Sex F1 (weighted),Project score (mean of the two),ADHD accuracy,Sex accuracy
+Dummy: majority class,0.850 ± 0.001,0.000 ± 0.000,0.425 ± 0.001,0.685,0.657
+Dummy: always positive,0.850 ± 0.001,0.626 ± 0.002,0.738 ± 0.001,0.685,0.343
+"Logistic regression, metadata (baseline)",0.799 ± 0.015,0.569 ± 0.023,0.684 ± 0.015,0.729,0.614
+"Logistic regression, metadata, tuned thresholds",0.880 ± 0.013,0.628 ± 0.009,0.754 ± 0.006,0.778,0.375
