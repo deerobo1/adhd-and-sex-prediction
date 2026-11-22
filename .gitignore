@@ -1,0 +1,12 @@
+# Competition data and local data locations are never committed
+data/
+data_path.txt
+
+# Environments
+.venv/
+venv/
+
+# Python and Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
