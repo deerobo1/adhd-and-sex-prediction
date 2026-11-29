@@ -3,3 +3,12 @@ Dummy: majority class,0.850 ± 0.001,0.000 ± 0.000,0.425 ± 0.001,0.685,0.657
 Dummy: always positive,0.850 ± 0.001,0.626 ± 0.002,0.738 ± 0.001,0.685,0.343
 "Logistic regression, metadata (baseline)",0.799 ± 0.015,0.569 ± 0.023,0.684 ± 0.015,0.729,0.614
 "Logistic regression, metadata, tuned thresholds",0.880 ± 0.013,0.628 ± 0.009,0.754 ± 0.006,0.778,0.375
+"LR, metadata + profile features",0.876 ± 0.012,0.624 ± 0.005,0.750 ± 0.005,0.774,0.368
+"LR, metadata + site and scan location",0.876 ± 0.010,0.630 ± 0.005,0.753 ± 0.005,0.771,0.377
+"LR, connectome only",0.851 ± 0.003,0.691 ± 0.038,0.771 ± 0.018,0.688,0.620
+"LR, metadata + connectome",0.883 ± 0.006,0.664 ± 0.022,0.774 ± 0.013,0.778,0.563
+"LR, per target: ADHD metadata, sex + connectome",0.880 ± 0.013,0.664 ± 0.022,0.772 ± 0.013,0.778,0.563
+"Per target, no class weights",0.878 ± 0.011,0.659 ± 0.014,0.769 ± 0.009,0.776,0.571
+"Per target, metric weights (2x female ADHD)",0.877 ± 0.014,0.670 ± 0.024,0.774 ± 0.011,0.780,0.560
+"Per target, balanced x metric weights",0.876 ± 0.019,0.663 ± 0.024,0.769 ± 0.004,0.779,0.535
+"Per target, SMOTE",0.878 ± 0.015,0.652 ± 0.018,0.765 ± 0.004,0.777,0.526

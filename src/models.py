@@ -223,6 +223,21 @@ def table1(results) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.DataFrame(text_rows), pd.DataFrame(numeric_rows)
 
 
+def compare(baseline: Result, candidate: Result) -> dict:
+    """Candidate against baseline on the same folds: mean difference in project
+    score and how many folds the candidate wins. Used for the keep-or-drop
+    rule: keep only if the mean is higher AND it wins at least 4 of 5 folds."""
+    diff = (candidate.fold_scores.set_index("fold")["project_score"]
+            - baseline.fold_scores.set_index("fold")["project_score"])
+    return {
+        "candidate": candidate.spec.name,
+        "against": baseline.spec.name,
+        "mean_difference": float(diff.mean()),
+        "folds_won": int((diff > 0).sum()),
+        "keep": bool(diff.mean() > 0 and (diff > 0).sum() >= 4),
+    }
+
+
 def fold_scores_long(results) -> pd.DataFrame:
     """Every fold of every row, for per-fold figures and checks."""
     return pd.concat([r.fold_scores.assign(model=r.spec.name) for r in results], ignore_index=True)

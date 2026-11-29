@@ -3,8 +3,10 @@ Feature blocks. Each block is a scikit-learn transformer placed inside the
 model pipeline, so everything it learns (medians, scaling, encodings, PCA,
 clustering, ...) is fitted on the training folds of each split only.
 
-Block M (metadata) is the baseline version. Planned: questionnaire profile
-features in M (Fri 27 Nov); blocks C, G and T for the connectome.
+M  metadata, optionally with questionnaire profile features
+C  raw connectome (Fisher-z, standardise, PCA)
+G  engineered connectome (ConnectomeSummarizer, being written)
+T  tangent-space connectome (to be written)
 """
 from __future__ import annotations
 
@@ -15,7 +17,7 @@ import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src import data
@@ -96,8 +98,115 @@ class ConnectomeSummarizer(BaseEstimator, TransformerMixin):
         return matrices
 
 
-def metadata_block(keep_site: bool = False) -> ColumnTransformer:
+# ---------------------------------------------------------------------------
+# Questionnaire profile features (idea from the 1st-place Kaggle solution)
+# ---------------------------------------------------------------------------
+# The four SDQ difficulty scales add up to SDQ_SDQ_Difficulties_Total.
+SDQ_DIFFICULTY = ["SDQ_SDQ_Conduct_Problems", "SDQ_SDQ_Emotional_Problems",
+                  "SDQ_SDQ_Hyperactivity", "SDQ_SDQ_Peer_Problems"]
+APQ = [c for c in data.META_QUANTITATIVE if c.startswith("APQ_")]
+PROFILE = ([f"share_{c}" for c in SDQ_DIFFICULTY] + ["APQ_total"] + [f"share_{c}" for c in APQ]
+           + ["parent_edu_gap", "parent_occ_gap"])
+
+
+class ProfileFeatures(BaseEstimator, TransformerMixin):
+    """Add columns describing the *shape* of a child's questionnaire profile.
+
+    Stateless: each child's new values come only from that child's own scores,
+    so nothing is learned from other children. Returns only the metadata
+    columns (plus the new ones), not the connectome.
+    """
+
+    def fit(self, X, y=None):
+        return self
+
+    def transform(self, X):
+        out = X[NUMERIC + NOMINAL + SITE].copy()
+        sdq_total = out["SDQ_SDQ_Difficulties_Total"].where(lambda s: s > 0)
+        for c in SDQ_DIFFICULTY:
+            out[f"share_{c}"] = out[c] / sdq_total
+        out["APQ_total"] = out[APQ].sum(axis=1, min_count=len(APQ))
+        for c in APQ:
+            out[f"share_{c}"] = out[c] / out["APQ_total"].where(lambda s: s > 0)
+        out["parent_edu_gap"] = out["Barratt_Barratt_P1_Edu"] - out["Barratt_Barratt_P2_Edu"]
+        out["parent_occ_gap"] = out["Barratt_Barratt_P1_Occ"] - out["Barratt_Barratt_P2_Occ"]
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Block C: raw connectome
+# ---------------------------------------------------------------------------
+class FisherZ(BaseEstimator, TransformerMixin):
+    """The 19,900 edges with the Fisher z-transform, arctanh(r). Stateless."""
+
+    def fit(self, X, y=None):
+        self.edge_columns_ = data.connectome_columns(X)
+        return self
+
+    def transform(self, X):
+        values = X[self.edge_columns_].to_numpy(dtype=np.float32)
+        return np.arctanh(np.clip(values, -0.9999, 0.9999))
+
+
+class GramPCA(BaseEstimator, TransformerMixin):
+    """Standardise each column, then PCA, computed from the children x
+    children Gram matrix. Gives the same components as a full SVD (up to
+    sign) but about six times faster when there are far fewer children than
+    edges. n_components=None keeps every component with non-zero variance.
+    Mean, scale and components are learned in fit() only."""
+
+    def __init__(self, n_components: int | None = None):
+        self.n_components = n_components
+
+    def fit(self, Z, y=None):
+        self.fit_transform(Z)
+        return self
+
+    def fit_transform(self, Z, y=None):
+        A = np.asarray(Z, dtype=np.float64)
+        self.mean_ = A.mean(axis=0)
+        self.scale_ = A.std(axis=0)
+        self.scale_[self.scale_ == 0] = 1.0
+        A = (A - self.mean_) / self.scale_
+        variances, U = np.linalg.eigh(A @ A.T)
+        variances, U = variances[::-1], U[:, ::-1]  # largest first
+        k = int((variances > variances[0] * 1e-10).sum())
+        if self.n_components is not None:
+            k = min(k, self.n_components)
+        variances, U = variances[:k], U[:, :k]
+        self.components_ = (A.T @ (U / np.sqrt(variances))).T  # k x edges
+        return U * np.sqrt(variances)
+
+    def transform(self, Z):
+        A = (np.asarray(Z, dtype=np.float64) - self.mean_) / self.scale_
+        return A @ self.components_.T
+
+
+def connectome_block(n_components: int | None = None) -> Pipeline:
+    """Block C: Fisher-z, then standardise and PCA (fitted on the training
+    folds). With every component kept (None), an L2-penalised logistic
+    regression on them is the same model as ridge on all 19,900 standardised
+    edges."""
+    return Pipeline([
+        ("fisher", FisherZ()),
+        ("pca", GramPCA(n_components)),
+    ])
+
+
+def metadata_connectome_block(n_components: int = 50, profile: bool = False) -> FeatureUnion:
+    """Blocks M and C side by side. The connectome is reduced to its first
+    `n_components` principal components, rescaled to unit variance so the
+    penalty treats them like the metadata columns."""
+    connectome = Pipeline([
+        ("reduce", connectome_block(n_components)),
+        ("rescale", StandardScaler()),
+    ])
+    return FeatureUnion([("meta", metadata_block(profile=profile)), ("connectome", connectome)])
+
+
+def metadata_block(keep_site: bool = False, profile: bool = False):
     """Block M: questionnaire, age and parent scores, plus child ethnicity and race.
+    With profile=True the questionnaire profile features are added first.
 
     numeric  median imputation with a missing-value flag per column, then
              standardisation (flags included)
@@ -114,7 +223,9 @@ def metadata_block(keep_site: bool = False) -> ColumnTransformer:
         ("onehot", OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=10, sparse_output=False)),
     ])
     nominal_columns = NOMINAL + (SITE if keep_site else [])
-    return ColumnTransformer(
-        [("numeric", numeric, NUMERIC), ("nominal", nominal, nominal_columns)],
+    numeric_columns = NUMERIC + (PROFILE if profile else [])
+    columns = ColumnTransformer(
+        [("numeric", numeric, numeric_columns), ("nominal", nominal, nominal_columns)],
         remainder="drop",
     )
+    return Pipeline([("profile", ProfileFeatures()), ("columns", columns)]) if profile else columns
