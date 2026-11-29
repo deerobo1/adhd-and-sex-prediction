@@ -17,3 +17,5 @@ Metric rule: metadata + connectome,0.884 ± 0.005,0.666 ± 0.021,0.775 ± 0.011,
 Metric rule: per target,0.877 ± 0.012,0.659 ± 0.024,0.768 ± 0.012,0.777,0.530
 "Joint 4-class LR, metadata + connectome",0.879 ± 0.005,0.656 ± 0.025,0.767 ± 0.014,0.777,0.540
 Metric rule: joint 4-class LR,0.877 ± 0.004,0.658 ± 0.021,0.767 ± 0.012,0.771,0.528
+"LR, tangent-space connectome",0.850 ± 0.002,0.729 ± 0.008,0.789 ± 0.003,0.686,0.722
+"LR, ADHD metadata + connectome, sex tangent",0.883 ± 0.006,0.729 ± 0.008,0.806 ± 0.003,0.778,0.722

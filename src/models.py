@@ -168,6 +168,31 @@ def evaluate(spec: Spec, X: pd.DataFrame, Y: pd.DataFrame, folds: np.ndarray,
     return result
 
 
+def combine_targets(name: str, sources: dict, Y: pd.DataFrame, folds: np.ndarray, verbose: bool = True) -> Result:
+    """A per-target row put together from rows already evaluated on these folds:
+    target t takes its model, thresholds and probabilities from sources[t].
+
+    evaluate() fits and thresholds each target on its own, so this gives exactly
+    what fitting the combination would, without fitting anything again."""
+    weights = {sources[t].spec.weights for t in TARGETS}
+    assert len(weights) == 1, "the rows being combined use different sample weights"
+    spec = Spec(name, {t: sources[t].spec.models[t] for t in TARGETS},
+                {t: sources[t].spec.threshold_rule(t) for t in TARGETS}, weights.pop())
+    oof = pd.DataFrame({t: sources[t].oof_proba[t] for t in TARGETS})
+    assert oof.index.equals(Y.index)
+    column = {ADHD: "threshold_adhd", SEX: "threshold_sex"}
+    used = {t: sources[t].fold_scores.set_index("fold")[column[t]] for t in TARGETS}
+    rows = []
+    for k, (_, val) in zip(np.unique(folds), fold_splits(folds)):
+        thr = {t: float(used[t][k]) for t in TARGETS}
+        pred = {t: (oof[t].to_numpy()[val] >= thr[t]).astype(int) for t in TARGETS}
+        rows.append(_fold_row(k, Y.iloc[val], pred, thr))
+    result = Result(spec, pd.DataFrame(rows), oof, seconds=0.0)
+    if verbose:
+        _report(result)
+    return result
+
+
 def _fold_row(k, Y_val, pred, thr) -> dict:
     return {
         "fold": int(k), "n": len(Y_val),

@@ -6,7 +6,7 @@ clustering, ...) is fitted on the training folds of each split only.
 M  metadata, optionally with questionnaire profile features
 C  raw connectome (Fisher-z, standardise, PCA)
 G  engineered connectome (ConnectomeSummarizer, being written)
-T  tangent-space connectome (to be written)
+T  tangent-space connectome (TangentSpace)
 """
 from __future__ import annotations
 
@@ -191,6 +191,71 @@ def connectome_block(n_components: int | None = None) -> Pipeline:
         ("fisher", FisherZ()),
         ("pca", GramPCA(n_components)),
     ])
+
+
+# ---------------------------------------------------------------------------
+# Block T: tangent-space connectome
+# ---------------------------------------------------------------------------
+def _apply_to_eigenvalues(matrices: np.ndarray, fn) -> np.ndarray:
+    """fn applied to the eigenvalues of a symmetric matrix, or of a stack of them."""
+    values, vectors = np.linalg.eigh(matrices)
+    return (vectors * fn(values)[..., None, :]) @ np.swapaxes(vectors, -1, -2)
+
+
+class TangentSpace(BaseEstimator, TransformerMixin):
+    """Each child's connectivity matrix measured from the training children's
+    average matrix (tangent-space parametrisation; Varoquaux et al., 2010).
+
+    The 19,900 correlations are rebuilt into a 200 x 200 matrix R and shrunk
+    towards the identity, (1 - shrink) R + shrink I, so that every eigenvalue
+    is safely above zero.
+
+    fit        averages the training matrices, giving M, and keeps M^(-1/2).
+    transform  returns log(M^(-1/2) R M^(-1/2)) for each child, a matrix
+               logarithm that is all zeros for a child equal to the average:
+               its upper triangle and diagonal, 20,100 numbers.
+
+    M is learned in fit(), so from the training folds only. shrink is fixed
+    beforehand, not tuned. Children are processed in batches to save memory.
+    """
+
+    def __init__(self, shrink: float = 0.1, batch: int = 100):
+        self.shrink = shrink
+        self.batch = batch
+
+    def _matrices(self, edges: np.ndarray) -> np.ndarray:
+        """n x 19,900 correlations -> n shrunk 200 x 200 matrices."""
+        rows, columns = self.pairs_
+        diagonal = np.arange(data.N_REGIONS)
+        out = np.zeros((len(edges), data.N_REGIONS, data.N_REGIONS))
+        out[:, rows, columns] = out[:, columns, rows] = (1 - self.shrink) * np.asarray(edges, dtype=np.float64)
+        out[:, diagonal, diagonal] = 1.0
+        return out
+
+    def fit(self, X, y=None):
+        self.edge_columns_ = data.connectome_columns(X)
+        self.pairs_ = np.array([data.CONNECTOME_PATTERN.match(c).groups() for c in self.edge_columns_], dtype=int).T
+        # Shrinking is linear, so the average shrunk matrix is the shrunk matrix of the average correlations.
+        mean_edges = X[self.edge_columns_].to_numpy(dtype=np.float32).mean(axis=0, dtype=np.float64)
+        self.whiten_ = _apply_to_eigenvalues(self._matrices(mean_edges[None, :])[0], lambda v: 1 / np.sqrt(v))
+        return self
+
+    def transform(self, X):
+        edges = X[self.edge_columns_].to_numpy(dtype=np.float32)
+        upper = np.triu_indices(data.N_REGIONS)
+        out = np.empty((len(edges), len(upper[0])), dtype=np.float32)
+        for start in range(0, len(edges), self.batch):
+            matrices = self._matrices(edges[start:start + self.batch])
+            logs = _apply_to_eigenvalues(self.whiten_ @ matrices @ self.whiten_,
+                                         lambda v: np.log(np.maximum(v, 1e-6)))  # guard against round-off
+            out[start:start + len(matrices)] = logs[:, upper[0], upper[1]]
+        return out
+
+
+def tangent_block() -> Pipeline:
+    """Block T: tangent-space features, then standardisation and PCA with every
+    component kept, as in block C."""
+    return Pipeline([("tangent", TangentSpace()), ("pca", GramPCA())])
 
 
 def metadata_connectome_block(n_components: int = 50, profile: bool = False) -> FeatureUnion:
