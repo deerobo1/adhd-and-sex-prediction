@@ -101,7 +101,7 @@ def project_score_bars(table_numeric: pd.DataFrame, highlight: str, path: Path):
     sds = table_numeric["project_score_sd"].to_numpy()
     y = np.arange(len(names))[::-1]  # first Table 1 row at the top
 
-    fig, ax = plt.subplots(figsize=(8.5, 1.5 + 0.40 * len(names)))
+    fig, ax = plt.subplots(figsize=(8.5, 1.5 + 0.28 * len(names)))  # compact: Table 1 is long
     ax.barh(y, means, height=0.36, color=[ACCENT if n == highlight else NEUTRAL for n in names], zorder=2)
     ax.errorbar(means, y, xerr=sds, fmt="none", ecolor=INK, elinewidth=1.0, capsize=3, capthick=1.0, zorder=3)
     ax.set_yticks(y, [f"{n}  (final)" if n == highlight else n for n in names])

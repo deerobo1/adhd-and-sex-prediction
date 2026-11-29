@@ -77,6 +77,24 @@ def score_row(y_adhd, y_sex, p_adhd, p_sex) -> dict[str, float]:
 
 
 # ---------------------------------------------------------------------------
+# The decision rule the weighted metric implies
+# ---------------------------------------------------------------------------
+def metric_scores(p_adhd, p_female, p_both) -> dict[str, np.ndarray]:
+    """Scores whose cut-off maximises the metric's weighted F1.
+
+    For calibrated probabilities, F1-optimal predictions threshold
+    s_T = E[w * y_T | x] / E[w | x] (the plug-in argument, here with weights).
+    With w = 1 + y_adhd * y_female this gives
+        ADHD:   (p_adhd + p_both)   / (1 + p_both)
+        female: (p_female + p_both) / (1 + p_both)
+    where p_both = P(ADHD and female | x). So a child who looks female needs
+    less evidence to be flagged with ADHD, and vice versa.
+    """
+    p_adhd, p_female, p_both = map(np.asarray, (p_adhd, p_female, p_both))
+    return {ADHD: (p_adhd + p_both) / (1 + p_both), SEX: (p_female + p_both) / (1 + p_both)}
+
+
+# ---------------------------------------------------------------------------
 # Decision thresholds
 # ---------------------------------------------------------------------------
 THRESHOLD_GRID = np.round(np.arange(0.05, 0.951, 0.01), 2)

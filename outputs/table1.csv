@@ -12,3 +12,8 @@ Dummy: always positive,0.850 ± 0.001,0.626 ± 0.002,0.738 ± 0.001,0.685,0.343
 "Per target, metric weights (2x female ADHD)",0.877 ± 0.014,0.670 ± 0.024,0.774 ± 0.011,0.780,0.560
 "Per target, balanced x metric weights",0.876 ± 0.019,0.663 ± 0.024,0.769 ± 0.004,0.779,0.535
 "Per target, SMOTE",0.878 ± 0.015,0.652 ± 0.018,0.765 ± 0.004,0.777,0.526
+"LR, metadata + connectome, no class weights",0.881 ± 0.008,0.659 ± 0.014,0.770 ± 0.009,0.782,0.571
+Metric rule: metadata + connectome,0.884 ± 0.005,0.666 ± 0.021,0.775 ± 0.011,0.777,0.554
+Metric rule: per target,0.877 ± 0.012,0.659 ± 0.024,0.768 ± 0.012,0.777,0.530
+"Joint 4-class LR, metadata + connectome",0.879 ± 0.005,0.656 ± 0.025,0.767 ± 0.014,0.777,0.540
+Metric rule: joint 4-class LR,0.877 ± 0.004,0.658 ± 0.021,0.767 ± 0.012,0.771,0.528

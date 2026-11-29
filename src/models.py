@@ -21,7 +21,7 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
 
 from src.data import ID, stratum
-from src.metrics import ADHD, SEX, TARGETS, best_threshold, metric_weights, sample_weights, score_row
+from src.metrics import ADHD, SEX, TARGETS, best_threshold, metric_scores, metric_weights, sample_weights, score_row
 
 METRICS = ["adhd_f1", "sex_f1", "project_score", "adhd_accuracy", "sex_accuracy"]
 TABLE1_COLUMNS = {
@@ -161,17 +161,88 @@ def evaluate(spec: Spec, X: pd.DataFrame, Y: pd.DataFrame, folds: np.ndarray,
             proba = positive_proba(estimator, X_val)
             oof[target][val] = proba
             pred[target] = (proba >= thr[target]).astype(int)
-        rows.append({
-            "fold": int(k), "n": len(val),
-            **score_row(Y_val[ADHD], Y_val[SEX], pred[ADHD], pred[SEX]),
-            "threshold_adhd": thr[ADHD], "threshold_sex": thr[SEX],
-            "positive_rate_adhd": float(pred[ADHD].mean()), "positive_rate_sex": float(pred[SEX].mean()),
-        })
+        rows.append(_fold_row(k, Y_val, pred, thr))
     result = Result(spec, pd.DataFrame(rows), pd.DataFrame(oof, index=X.index), time.perf_counter() - start)
     if verbose:
-        print(f"{spec.name:<48s} project score {result.mean('project_score'):.3f} ± "
-              f"{result.sd('project_score'):.3f}   ({result.seconds:.0f} s)")
+        _report(result)
     return result
+
+
+def _fold_row(k, Y_val, pred, thr) -> dict:
+    return {
+        "fold": int(k), "n": len(Y_val),
+        **score_row(Y_val[ADHD], Y_val[SEX], pred[ADHD], pred[SEX]),
+        "threshold_adhd": thr[ADHD], "threshold_sex": thr[SEX],
+        "positive_rate_adhd": float(pred[ADHD].mean()), "positive_rate_sex": float(pred[SEX].mean()),
+    }
+
+
+def _report(result: Result) -> None:
+    print(f"{result.spec.name:<48s} project score {result.mean('project_score'):.3f} ± "
+          f"{result.sd('project_score'):.3f}   ({result.seconds:.0f} s)")
+
+
+# ---------------------------------------------------------------------------
+# The metric-aware decision rule, compared with thresholding as usual
+# ---------------------------------------------------------------------------
+def separate_models_proba(models_by_target: dict):
+    """Probabilities from one model per target; P(ADHD and female) is taken as
+    the product, i.e. the two are assumed independent given the child."""
+    def proba(X_train, Y_train, X_val):
+        p = {}
+        for target in TARGETS:
+            estimator = clone(models_by_target[target])
+            fit_estimator(estimator, X_train, Y_train, target, None)
+            p[target] = positive_proba(estimator, X_val)
+        return p[ADHD], p[SEX], p[ADHD] * p[SEX]
+    return proba
+
+
+def joint_model_proba(model):
+    """Probabilities from one 4-class model over (ADHD, sex), which estimates
+    P(ADHD and female) directly instead of assuming independence."""
+    def proba(X_train, Y_train, X_val):
+        estimator = clone(model).fit(X_train, stratum(Y_train).to_numpy())  # 0..3, see data.STRATUM_NAMES
+        column = dict(zip(estimator.classes_, estimator.predict_proba(X_val).T))
+        return column[2] + column[3], column[1] + column[3], column[3]
+    return proba
+
+
+def evaluate_decision_rules(proba, X, Y, folds, names: tuple[str, str], n_inner: int = 5, seed: int = 0,
+                            verbose: bool = True) -> tuple[Result, Result]:
+    """Score the same fitted probabilities two ways on the fixed folds:
+    names[0] thresholds P(ADHD) and P(female) as usual; names[1] thresholds the
+    metric-aware scores (metrics.metric_scores). Each tunes its own cut-offs by
+    inner CV inside the training folds."""
+    start = time.perf_counter()
+    rows = {name: [] for name in names}
+    oof = {name: {t: np.full(len(Y), np.nan) for t in TARGETS} for name in names}
+    for k, (train, val) in zip(np.unique(folds), fold_splits(folds)):
+        X_train, Y_train, Y_val = X.iloc[train], Y.iloc[train], Y.iloc[val]
+        inner = np.full((3, len(train)), np.nan)  # p_adhd, p_female, p_both for training children
+        for i_train, i_val in inner_splits(Y_train, n_inner, seed):
+            inner[:, i_val] = proba(X_train.iloc[i_train], Y_train.iloc[i_train], X_train.iloc[i_val])
+        outer = np.array(proba(X_train, Y_train, X.iloc[val]))
+        weights = metric_weights(Y_train[ADHD], Y_train[SEX])
+        for name, use_rule in zip(names, (False, True)):
+            def decision(p):
+                return metric_scores(*p) if use_rule else {ADHD: p[0], SEX: p[1]}
+            s_train, s_val = decision(inner), decision(outer)
+            thr = {t: best_threshold(Y_train[t], s_train[t], weights) for t in TARGETS}
+            pred = {t: (s_val[t] >= thr[t]).astype(int) for t in TARGETS}
+            for t in TARGETS:
+                oof[name][t][val] = s_val[t]
+            rows[name].append(_fold_row(k, Y_val, pred, thr))
+    seconds = time.perf_counter() - start
+    results = tuple(
+        Result(Spec(name, models={}, threshold="tuned"), pd.DataFrame(rows[name]),
+               pd.DataFrame(oof[name], index=X.index), seconds)
+        for name in names
+    )
+    if verbose:
+        for result in results:
+            _report(result)
+    return results
 
 
 # ---------------------------------------------------------------------------
