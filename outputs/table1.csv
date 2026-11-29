@@ -3,3 +3,6 @@ Dummy: majority class,0.850 ± 0.001,0.000 ± 0.000,0.425 ± 0.001,0.685,0.657
 Dummy: always positive,0.850 ± 0.001,0.626 ± 0.002,0.738 ± 0.001,0.685,0.343
 "Logistic regression, metadata (baseline)",0.799 ± 0.015,0.569 ± 0.023,0.684 ± 0.015,0.729,0.614
 "Logistic regression, metadata, tuned thresholds",0.880 ± 0.013,0.628 ± 0.009,0.754 ± 0.006,0.778,0.375
+"Logistic regression, tangent-space connectome, tuned thresholds",0.847 ± 0.007,0.735 ± 0.012,0.791 ± 0.007,0.691,0.689
+"LightGBM, engineered connectome, tuned thresholds",0.890 ± 0.011,0.620 ± 0.008,0.755 ± 0.005,0.795,0.363
+"Random forest, engineered connectome, tuned thresholds",0.873 ± 0.004,0.624 ± 0.006,0.749 ± 0.001,0.760,0.359
