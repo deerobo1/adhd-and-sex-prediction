@@ -16,10 +16,11 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
+from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
 
-from src.data import stratum
+from src.data import ID, stratum
 from src.metrics import ADHD, SEX, TARGETS, best_threshold, metric_weights, sample_weights, score_row
 
 METRICS = ["adhd_f1", "sex_f1", "project_score", "adhd_accuracy", "sex_accuracy"]
@@ -201,6 +202,45 @@ def fit_final(spec: Spec, X: pd.DataFrame, Y: pd.DataFrame, folds: np.ndarray) -
         fit_estimator(estimator, X, Y, target, sample_weights(Y, target, spec.weights))
         estimators[target] = estimator
     return FinalModel(spec, estimators, thresholds)
+
+
+# ---------------------------------------------------------------------------
+# Table 2: the held-out children (scored once, in Section 8)
+# ---------------------------------------------------------------------------
+TABLE2_COLUMNS = {
+    "adhd_f1": "ADHD F1 (weighted)",
+    "sex_f1": "Sex F1 (weighted)",
+    "project_score": "Project score",
+    "adhd_accuracy": "ADHD accuracy",
+    "sex_accuracy": "Sex accuracy",
+    "adhd_recall_girls": "ADHD found, girls",
+    "adhd_recall_boys": "ADHD found, boys",
+    "positive_rate_adhd": "Predicted ADHD",
+    "positive_rate_sex": "Predicted female",
+}
+
+
+def score_once(model: FinalModel, frame: pd.DataFrame) -> tuple[dict, dict]:
+    """Every Table 2 number for a fitted final model on a labelled set of
+    children, plus both confusion matrices (rows actual, columns predicted).
+    In run_all.ipynb it is only ever given the held-out children, once."""
+    X = frame.drop(columns=[ID, *TARGETS])
+    Y = frame[list(TARGETS)].astype(int)
+    pred = model.predict(X)
+    row = score_row(Y[ADHD], Y[SEX], pred[ADHD], pred[SEX])
+    row.update(
+        positive_rate_adhd=float(pred[ADHD].mean()),
+        positive_rate_sex=float(pred[SEX].mean()),
+        n_children=len(frame),
+        girls_with_adhd=int(((Y[ADHD] == 1) & (Y[SEX] == 1)).sum()),
+        boys_with_adhd=int(((Y[ADHD] == 1) & (Y[SEX] == 0)).sum()),
+    )
+    confusion = {t: confusion_matrix(Y[t], pred[t], labels=[0, 1]) for t in TARGETS}
+    return row, confusion
+
+
+def table2(model_name: str, row: dict) -> pd.DataFrame:
+    return pd.DataFrame([{"Model": model_name, **{label: f"{row[key]:.3f}" for key, label in TABLE2_COLUMNS.items()}}])
 
 
 # ---------------------------------------------------------------------------

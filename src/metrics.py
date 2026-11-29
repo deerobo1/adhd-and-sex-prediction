@@ -44,8 +44,25 @@ def project_score(y_adhd, y_sex, p_adhd, p_sex) -> float:
     return (f1_adhd + f1_sex) / 2
 
 
+def adhd_by_sex(y_adhd, y_sex, p_adhd) -> dict[str, float]:
+    """How the ADHD predictions treat girls and boys separately (not part of
+    the project score):
+    recall              share of children WITH ADHD that are found
+    false-positive rate share of children WITHOUT ADHD that are flagged
+    """
+    y_adhd, y_sex, p_adhd = np.asarray(y_adhd), np.asarray(y_sex), np.asarray(p_adhd)
+    out = {}
+    for name, sex in (("girls", 1), ("boys", 0)):
+        with_adhd = (y_sex == sex) & (y_adhd == 1)
+        without = (y_sex == sex) & (y_adhd == 0)
+        out[f"adhd_recall_{name}"] = float(p_adhd[with_adhd].mean()) if with_adhd.any() else float("nan")
+        out[f"adhd_fpr_{name}"] = float(p_adhd[without].mean()) if without.any() else float("nan")
+    return out
+
+
 def score_row(y_adhd, y_sex, p_adhd, p_sex) -> dict[str, float]:
-    """Every number Table 1 and Table 2 report for one set of 0/1 predictions."""
+    """Every number Table 1 and Table 2 report for one set of 0/1 predictions,
+    plus how ADHD predictions split between girls and boys."""
     w = metric_weights(y_adhd, y_sex)
     row = {
         "adhd_f1": weighted_f1(y_adhd, p_adhd, w),
@@ -55,6 +72,7 @@ def score_row(y_adhd, y_sex, p_adhd, p_sex) -> dict[str, float]:
         "sex_accuracy": float(accuracy_score(np.asarray(y_sex), np.asarray(p_sex))),
     }
     assert abs(row["project_score"] - (row["adhd_f1"] + row["sex_f1"]) / 2) < 1e-12
+    row.update(adhd_by_sex(y_adhd, y_sex, p_adhd))
     return row
 
 

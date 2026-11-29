@@ -13,6 +13,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap
 
 ACCENT = "#2a78d6"   # the model the figure is about
 NEUTRAL = "#898781"  # every other mark
@@ -30,6 +31,37 @@ def _style(ax) -> None:
     ax.tick_params(axis="y", colors=INK, labelsize=9, length=0)
     ax.xaxis.grid(True, color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
+
+
+def confusion_matrices(confusion: dict, path: Path):
+    """Fig 2: confusion matrices for both targets, with counts. One blue scale
+    from light to dark; numbers turn white on dark cells."""
+    titles = {"ADHD_Outcome": ("ADHD diagnosis", ["No ADHD", "ADHD"]), "Sex_F": ("Sex", ["Male", "Female"])}
+    cmap = LinearSegmentedColormap.from_list("blues", ["#ffffff", "#cde2fb", "#6da7ec", "#256abf", "#0d366b"])
+    fig, axes = plt.subplots(1, 2, figsize=(8.0, 3.6))
+    for ax, (target, counts) in zip(axes, confusion.items()):
+        title, names = titles[target]
+        ax.imshow(counts, cmap=cmap, vmin=0, vmax=counts.max())
+        for i in range(2):
+            for j in range(2):
+                ax.text(j, i, f"{counts[i, j]}", ha="center", va="center", fontsize=15,
+                        color="white" if counts[i, j] > 0.55 * counts.max() else INK)
+        ax.set_xticks([0, 1], names)
+        ax.set_yticks([0, 1], names)
+        ax.set_xticks([0.5], minor=True)
+        ax.set_yticks([0.5], minor=True)
+        ax.grid(which="minor", color="white", linewidth=2)  # gap between cells
+        ax.tick_params(which="both", length=0, colors=INK)
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.set_xlabel("Predicted", color=INK_2)
+        ax.set_ylabel("Actual", color=INK_2)
+        ax.set_title(title, color=INK, fontsize=11)
+    fig.tight_layout()
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=200, facecolor="white")
+    return fig
 
 
 def slide_scores_chart(table_numeric: pd.DataFrame, labels: dict, highlight: str, path: Path,
