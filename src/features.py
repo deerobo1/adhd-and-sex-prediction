@@ -8,6 +8,11 @@ features in M (Fri 27 Nov); blocks C, G and T for the connectome.
 """
 from __future__ import annotations
 
+import re
+
+import numpy as np
+import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
@@ -28,6 +33,67 @@ NOMINAL = ["PreInt_Demos_Fam_Child_Ethnicity", "PreInt_Demos_Fam_Child_Race"]
 # testing site and scan location, which reflect recruitment rather than the
 # child. Table 1 has one row that keeps site and scan location.
 SITE = ["Basic_Demos_Study_Site", "MRI_Track_Scan_Location"]
+
+
+class ConnectomeSummarizer(BaseEstimator, TransformerMixin):
+    """Rebuild one symmetric 200 x 200 correlation matrix per child."""
+
+    def __init__(self, n_regions: int = 200):
+        self.n_regions = n_regions
+
+    def fit(self, X, y=None):
+        frame = X if isinstance(X, pd.DataFrame) else pd.DataFrame(X)
+        self.edge_columns_ = data.connectome_columns(frame)
+        if len(self.edge_columns_) != data.N_EDGES:
+            raise ValueError(
+                f"Expected {data.N_EDGES} connectome edges, found {len(self.edge_columns_)}"
+            )
+        self._validate_edge_pairs()
+        self.n_features_in_ = frame.shape[1]
+        return self
+
+    def _validate_edge_pairs(self):
+        pairs = set()
+        pattern = re.compile(r"^(\d+)throw_(\d+)thcolumn$")
+        for column in self.edge_columns_:
+            match = pattern.match(column)
+            if match is None:
+                raise ValueError(f"Invalid connectome edge name: {column}")
+            row, column_index = map(int, match.groups())
+            if row >= self.n_regions or column_index >= self.n_regions:
+                raise ValueError(f"Region index outside 0-{self.n_regions - 1}: {column}")
+            if row >= column_index:
+                raise ValueError(f"Edge is not upper-triangle with row < column: {column}")
+            pairs.add((row, column_index))
+
+        expected = {
+            (row, column_index)
+            for row in range(self.n_regions)
+            for column_index in range(row + 1, self.n_regions)
+        }
+        if pairs != expected:
+            raise ValueError("Connectome edge names do not describe every upper-triangle pair exactly once")
+
+    def transform(self, X):
+        frame = X if isinstance(X, pd.DataFrame) else pd.DataFrame(X)
+        values = frame[self.edge_columns_].to_numpy(dtype=np.float64)
+        if not np.isfinite(values).all():
+            raise ValueError("Connectome contains missing or infinite values")
+
+        matrices = np.repeat(
+            np.eye(self.n_regions, dtype=np.float64)[None, :, :],
+            repeats=len(frame),
+            axis=0,
+        )
+        for edge_index, column in enumerate(self.edge_columns_):
+            row, column_index = map(
+                int,
+                re.match(r"^(\d+)throw_(\d+)thcolumn$", column).groups(),
+            )
+            edge_values = values[:, edge_index]
+            matrices[:, row, column_index] = edge_values
+            matrices[:, column_index, row] = edge_values
+        return matrices
 
 
 def metadata_block(keep_site: bool = False) -> ColumnTransformer:
