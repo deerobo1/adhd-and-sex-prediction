@@ -32,6 +32,35 @@ def _style(ax) -> None:
     ax.set_axisbelow(True)
 
 
+def slide_scores_chart(table_numeric: pd.DataFrame, labels: dict, highlight: str, path: Path,
+                       width_in: float = 7.1, height_in: float = 2.75, fontsize: int = 18):
+    """The bar chart for slide 4: only the rows shown on the slide, with short
+    labels, drawn at exactly the size it is placed at, so its text is 18 pt on
+    the slide. `labels` maps Table 1 model names to the short names."""
+    rows = table_numeric[table_numeric["model"].isin(labels)]
+    names = [labels[m] + (" (final)" if m == highlight else "") for m in rows["model"]]
+    means, sds = rows["project_score_mean"].to_numpy(), rows["project_score_sd"].to_numpy()
+    y = np.arange(len(names))[::-1]
+    colors = [ACCENT if m == highlight else NEUTRAL for m in rows["model"]]
+
+    with plt.rc_context({"font.size": fontsize}):
+        fig, ax = plt.subplots(figsize=(width_in, height_in))
+        ax.barh(y, means, height=0.55, color=colors, zorder=2)
+        ax.errorbar(means, y, xerr=sds, fmt="none", ecolor=INK, elinewidth=1.2, capsize=3, zorder=3)
+        ax.set_yticks(y, names)
+        ax.set_xlim(0, 1)
+        ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0", "0.25", "0.5", "0.75", "1"])
+        ax.set_xlabel("Project score (5-fold mean ± SD)", color=INK_2, fontsize=fontsize)
+        ax.set_ylabel("Model", color=INK_2, fontsize=fontsize)
+        _style(ax)
+        ax.tick_params(labelsize=fontsize)
+        fig.tight_layout(pad=0.2)
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(path, dpi=200, facecolor="white")  # no bbox trimming: keeps the exact size
+    return fig
+
+
 def project_score_bars(table_numeric: pd.DataFrame, highlight: str, path: Path):
     """Fig 1: the project score of every Table 1 row (mean, with SD over the
     folds as error bars), in Table 1 order, final model highlighted."""
