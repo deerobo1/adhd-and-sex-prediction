@@ -82,7 +82,7 @@ def slide_scores_chart(table_numeric: pd.DataFrame, labels: dict, highlight: str
         ax.set_yticks(y, names)
         ax.set_xlim(0, 1)
         ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0", "0.25", "0.5", "0.75", "1"])
-        ax.set_xlabel("Project score (5-fold mean ± SD)", color=INK_2, fontsize=fontsize)
+        ax.set_xlabel("Project score (mean ± SD)", color=INK_2, fontsize=fontsize)  # short, so it fits
         ax.set_ylabel("Model", color=INK_2, fontsize=fontsize)
         _style(ax)
         ax.tick_params(labelsize=fontsize)
