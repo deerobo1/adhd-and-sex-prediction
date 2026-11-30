@@ -121,3 +121,52 @@ def project_score_bars(table_numeric: pd.DataFrame, highlight: str, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200, facecolor="white")
     return fig
+
+
+def feature_block_comparison(fold_scores: dict[str, pd.DataFrame], path: Path):
+    """Fig 3: compare logistic-regression input blocks on the same CV folds."""
+    labels = {
+        "Logistic regression, metadata, tuned thresholds": "Metadata",
+        "LR, connectome only": "Connectome",
+        "LR, metadata + connectome": "Metadata + connectome",
+        "LR, tangent-space connectome": "Tangent space",
+    }
+    missing = set(labels) - set(fold_scores)
+    if missing:
+        raise KeyError(f"Missing CV results for Fig 3: {sorted(missing)}")
+
+    reference_folds = fold_scores[next(iter(labels))]["fold"].tolist()
+    for name in labels:
+        if fold_scores[name]["fold"].tolist() != reference_folds:
+            raise ValueError("Fig 3 model rows must use the same ordered CV folds")
+
+    metrics = [
+        ("adhd_f1", "ADHD weighted F1"),
+        ("sex_f1", "Sex weighted F1"),
+        ("project_score", "Project score"),
+    ]
+    y = np.arange(len(labels))[::-1]
+    fig, axes = plt.subplots(1, len(metrics), figsize=(9.4, 3.2), sharey=True)
+    reference_name = "LR, metadata + connectome"
+    for ax, (metric, title) in zip(axes, metrics):
+        means = np.asarray([fold_scores[name][metric].mean() for name in labels])
+        sds = np.asarray([fold_scores[name][metric].std(ddof=1) for name in labels])
+        colors = [ACCENT if name == reference_name else NEUTRAL for name in labels]
+        ax.barh(y, means, height=0.56, color=colors, zorder=2)
+        ax.errorbar(means, y, xerr=sds, fmt="none", ecolor=INK, capsize=3, zorder=3)
+        ax.set_xlim(0, 1)
+        ax.set_xticks(np.linspace(0, 1, 5))
+        ax.set_title(title, color=INK, fontsize=9)
+        ax.set_xlabel("Mean ± SD", color=INK_2, fontsize=8)
+        _style(ax)
+    axes[0].set_yticks(y, [labels[name] for name in labels])
+    axes[0].set_ylabel("Input block (logistic regression)", color=INK_2, fontsize=8)
+    for ax in axes[1:]:
+        ax.tick_params(axis="y", left=False, labelleft=False)
+    fig.suptitle("Development-set CV comparison of connectome input blocks", x=0.01,
+                 ha="left", color=INK, fontsize=10)
+    fig.tight_layout()
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=200, facecolor="white")
+    return fig
