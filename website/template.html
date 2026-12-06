@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADHD and Sex Prediction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical project page, calm and exact
+   IDEA the project's slide deck and results table set as one page: navy headers, one blue for the final model
+   PICTURE dot-and-whisker chart of every Table 1 row, final model in blue, the always-positive floor dashed
+   COLOUR and TYPE white ground, navy band and ink, blue only for the final model, grey marks; Carlito (the slides' Calibri twin) 700 + 400
+   LAYOUT navy band with finding and four figures, chart full width beneath; phone: stacked, labels above tracks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e141d);--ink:light-dark(#1f2a3d,#e6ebf2);--muted:light-dark(#5a6372,#a3adbb);--rule:light-dark(#e3e6eb,#253042);--mark:light-dark(#8a8f98,#7f8896);--accent:light-dark(#2a78d6,#6da7ec);--hl:light-dark(#dcebfb,#17304d);--panel:light-dark(#f4f6f9,#141c28);--band:light-dark(#1f2a3d,#162131);--on-band:#ffffff;--on-band-2:#b9c4d4;--band-accent:#8fc0ff}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Carlito,Calibri,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--on-band)}
+.nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px;margin-bottom:clamp(18px,4vw,40px)}
+.brand{font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:0 20px}
+.links a{color:var(--on-band-2);text-decoration:none;display:inline-block;padding:10px 0}
+.links a:hover,.links a:focus-visible{color:var(--on-band);outline-color:var(--band-accent)}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;max-width:20em;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+.lede{max-width:46em;color:var(--on-band-2);margin:0 0 26px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5em,1fr));gap:16px 32px;border-top:1px solid #3a4860;padding-top:18px}
+.figs b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1.1;white-space:nowrap}
+.figs div:first-child b{color:var(--band-accent)}
+.figs span{color:var(--on-band-2);font-size:15px;line-height:1.35;display:block}
+.head{max-width:52em;margin-bottom:18px}
+.head p,.note{color:var(--muted);margin:0}
+.note{font-size:15px;margin-top:16px;max-width:52em}
+.dots{font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,24em) minmax(0,1fr) 8.6em;gap:0 14px;align-items:center;min-height:30px;padding-inline:6px;border-radius:6px}
+.row .lab{text-align:right;line-height:1.25;padding-block:3px}
+.row .val{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.trk{position:relative;height:30px}
+.trk i{position:absolute;font-style:normal}
+.sd{top:50%;height:2px;margin-top:-1px;background:var(--mark)}
+.dot{top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--mark)}
+.ref{top:0;bottom:0;border-left:1.5px dashed var(--muted);opacity:.55}
+.off{left:0;top:50%;transform:translateY(-50%);color:var(--mark);font-size:14px}
+.row.final{background:var(--hl)}
+.final .dot,.final .sd{background:var(--accent)}
+.final .lab,.final .val{color:var(--ink);font-weight:700}
+.axis .trk{height:44px}
+.tk{bottom:2px;transform:translateX(-50%);font-size:13px;color:var(--muted);white-space:nowrap}
+.reflab{top:2px;transform:translateX(-50%);font-size:13px;color:var(--muted);white-space:nowrap}
+.bar{top:50%;height:4px;margin-top:-2px;background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.bells .dot{background:var(--accent)}
+.bells .dot.grey{background:var(--mark)}
+.bells .row{grid-template-columns:4.2em minmax(0,1fr) 7.6em}
+.bells .lab{text-align:left}
+.flow{display:grid;gap:30px;margin:22px 0 34px}
+.lane{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px;position:relative}
+.lane.cv{border:1.5px dashed var(--accent);border-radius:10px;padding:10px 14px 14px}
+.lane-name{grid-column:1/-1;margin-bottom:-18px;font-size:15px;line-height:1.3;color:var(--accent);font-weight:700}
+.st{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;font-weight:700;position:relative;line-height:1.3}
+.st small{display:block;font-weight:400;color:var(--muted);font-size:14px;line-height:1.35;margin-top:3px}
+.st.accent{border-color:var(--accent);background:var(--hl)}
+.st:not(:last-child)::after{content:"→";position:absolute;right:-23px;top:50%;transform:translateY(-50%);color:var(--mark);font-weight:400}
+.lane+.lane::before{content:"↓";position:absolute;left:50%;top:-29px;transform:translateX(-50%);color:var(--mark)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:24px 40px}
+.cols ul{margin:0;padding-left:1.1em}
+.cols li{margin-bottom:6px}
+dl.blocks{margin:0}
+dl.blocks dt{font-weight:700}
+dl.blocks dd{margin:0 0 8px;color:var(--ink)}
+.split{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px 48px;align-items:start}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{background:var(--band);color:var(--on-band);font-weight:700;vertical-align:bottom}
+tr.final td{background:var(--hl);font-weight:700}
+.dec td:nth-child(2){text-align:left;white-space:normal;color:var(--muted)}
+.dec th:nth-child(2){text-align:left}
+.mini td,.mini th{padding:6px 8px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px 32px;margin:0}
+.facts div{border-top:1px solid var(--rule);padding-top:8px}
+.facts dt{color:var(--muted);font-size:15px}
+.facts dd{margin:0;font-weight:700}
+footer.band{background:var(--panel);font-size:15px;color:var(--muted)}
+footer ul{margin:6px 0 12px;padding-left:1.1em}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.lane{grid-template-columns:minmax(0,1fr);gap:26px}.st:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-25px;transform:translateX(-50%)}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab lab" "trk val";padding-block:4px}.row .lab{grid-area:lab;text-align:left}.row .trk{grid-area:trk}.row .val{grid-area:val;font-size:14px}.axis .lab,.axis .val{display:none}.axis{grid-template-areas:"trk trk"}.tk.alt{display:none}.bells .row{grid-template-columns:3.6em minmax(0,1fr) auto;grid-template-areas:none}.bells .row .lab,.bells .row .trk,.bells .row .val{grid-area:auto}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px;white-space:normal;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left;font-weight:400}.stack td:first-child{font-weight:700}.stack td:first-child::before{content:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+<div class="wrap">
+<nav class="nav" aria-label="Sections"><span class="brand">WiDS Datathon 2025 · PRML project</span><span class="links"><a href="#results">Results</a><a href="#method">Method</a><a href="#decisions">Decisions</a><a href="#table1">Table 1</a><a href="#repro">Reproducibility</a></span></nav>
+<h1>{{TITLE_FINDING}}</h1>
+<p class="lede">We predict whether each child has an ADHD diagnosis and whether the child is female, from parent questionnaires and brain-connectivity scans, using traditional machine learning only. Every score here is 5-fold cross-validation on {{N_DEV}} development children; the {{N_HOLD}} held-out children stay locked until the model is frozen.</p>
+<div class="figs">
+<div><b>{{FINAL_SCORE}}</b><span>project score of the final model (provisional)</span></div>
+<div><b>{{GAIN}}</b><span>over questionnaires + brain ({{PREV}}), better in {{WON}} of 5 folds</span></div>
+<div><b>{{SEX_F1}}</b><span>sex F1 (weighted), up from {{SEX_PREV}}</span></div>
+<div><b>{{ADHD_F1}}</b><span>ADHD F1 (weighted), {{ADHD_NOTE}}</span></div>
+</div>
+</div>
+</header>
+
+<section class="band" id="results">
+<div class="wrap">
+<div class="head"><h2>All {{N_ROWS}} models, scored on the same five folds</h2>
+<p>Project score: the mean of the F1 for ADHD and the F1 for female, with girls who have ADHD counted twice. Dots are means over the folds, whiskers ± 1 SD. The dashed line is predicting ADHD and female for every child ({{FLOOR}}), the floor any real model must beat.</p></div>
+<div class="dots" role="img" aria-label="Cross-validated project score of all {{N_ROWS}} models; the final model scores {{FINAL_SCORE}}, the highest">
+<div class="row axis"><span class="lab"></span><span class="trk"><i class="reflab" style="left:{{REF_POS}}%">always positive</i>{{TICKS}}</span><span class="val"></span></div>
+{{DOT_ROWS}}
+</div>
+<p class="note">Kaggle's published private-leaderboard scores ({{LB}}) come from the competition's own test children, so they are not comparable with these numbers. A comparable figure will come from one late submission of the frozen model.</p>
+</div>
+</section>
+
+<section class="band" id="method" style="background:var(--panel)">
+<div class="wrap">
+<div class="head"><h2>Everything learned from data is learned inside the training folds</h2>
+<p>One notebook runs the whole pipeline, from the raw Kaggle files to the tables, figures and predictions.</p></div>
+<div class="flow" role="img" aria-label="Pipeline: data, holdout split, cross-validation with feature blocks, models and tuned thresholds, then the final model, holdout and Kaggle predictions">
+<div class="lane">
+<div class="st">Kaggle files<small>questionnaires, age and parent scores; 19,900 connectivity values per child</small></div>
+<div class="st">Fixed cleaning rules<small>nothing learned from data</small></div>
+<div class="st">Holdout locked<small>{{N_HOLD}} children, 20%, stratified by ADHD × sex</small></div>
+<div class="st">Development set<small>{{N_DEV}} children</small></div>
+</div>
+<div class="lane cv"><span class="lane-name">5-fold cross-validation, the same folds for every model</span>
+<div class="st">Feature blocks<small>M questionnaires · C connectivity PCA · T tangent space</small></div>
+<div class="st">Logistic regression<small>one model per target; for brain blocks the penalty is chosen by inner CV</small></div>
+<div class="st">Threshold per target<small>chosen by inner 5-fold CV for weighted F1</small></div>
+<div class="st">Table 1<small>{{N_ROWS}} rows, mean ± SD</small></div>
+</div>
+<div class="lane">
+<div class="st">Keep rule<small>higher mean and better in at least 4 of 5 folds</small></div>
+<div class="st accent">Final model<small>{{FINAL_DESC}}</small></div>
+<div class="st">Holdout, scored once<small>Table 2 and confusion matrices</small></div>
+<div class="st">Kaggle test<small>submission.csv, {{N_TEST}} children</small></div>
+</div>
+</div>
+<div class="cols">
+<div><h3>Validation</h3><ul>
+<li>The holdout is split off first (seed 2025) and stays locked in code until the freeze.</li>
+<li>Folds are stratified by the four ADHD × sex groups; every model uses the same folds and one metric function.</li>
+<li>Imputation, scaling, PCA, the tangent-space average and every threshold are fitted on training folds only.</li>
+<li>With shuffled labels, out-of-fold AUC stays near 0.5: {{SHUF_A}} for ADHD and {{SHUF_S}} for sex over ten shuffles, {{FIN_A}} and {{FIN_S}} for the final model.</li>
+</ul></div>
+<div><h3>Feature blocks</h3><dl class="blocks">
+<dt>M, questionnaires</dt><dd>18 questionnaire and age scores and 4 parent scores, imputed with missing-value flags and standardised; ethnicity and race one-hot. Site, scan location and enrolment year are left out.</dd>
+<dt>C, connectivity</dt><dd>Fisher z of the 19,900 correlations, standardised, PCA keeping every component: ridge on all edges.</dd>
+<dt>T, tangent space</dt><dd>Each child's 200 × 200 matrix, shrunk by 0.1, whitened by the training children's average matrix and passed through a matrix logarithm, then as C. On brain data alone, sex F1 rises from {{RAW_SEX}} (C) to {{TANGENT_SEX}} (T).</dd>
+</dl></div>
+<div><h3>Imbalance and the 2× weight</h3><ul>
+<li>Tuned thresholds take the questionnaire model from {{BASE_05}} at a 0.5 cut-off to {{BASE_TUNED}}.</li>
+<li>Balanced class weights by default; the metric's own 2× weights, balanced × metric weights and SMOTE were tested and not kept.</li>
+<li>A decision rule derived for the 2× weight was tried on three model pairs; none passed the keep rule.</li>
+</ul></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="decisions">
+<div class="wrap split">
+<div><div class="head"><h2>A change stays only if it wins on the folds</h2><p>Each candidate against the model it changes: difference in mean project score and the number of folds it wins. The rule is a higher mean and at least 4 wins out of 5.</p></div>
+<div class="scroll"><table class="dec stack">{{DECISIONS}}</table></div></div>
+<div><div class="head"><h2>Fold by fold: sex from tangent space</h2><p>Project score of questionnaires + brain (grey) and the final model (blue) on each fold; only the sex model differs.</p></div>
+<div class="dots bells">{{DUMBBELLS}}</div>
+<h3 style="margin-top:28px">ADHD found in girls and in boys, final model</h3>
+<div class="scroll"><table class="mini"><thead><tr><th>Children with or without ADHD</th><th>Girls</th><th>Boys</th></tr></thead><tbody>
+<tr><td>With ADHD, found (recall)</td><td>{{REC_G}}</td><td>{{REC_B}}</td></tr>
+<tr><td>Without ADHD, flagged (false-positive rate)</td><td>{{FPR_G}}</td><td>{{FPR_B}}</td></tr>
+</tbody></table></div>
+<p class="note">Girls with ADHD were found less often than boys in {{LESS}} of the 5 folds.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="table1" style="background:var(--panel)">
+<div class="wrap">
+<div class="head"><h2>Table 1: cross-validated results</h2><p>Mean ± SD over the same 5 folds, three decimals; accuracy is for context only. The final model is shaded.</p></div>
+<div class="scroll"><table class="stack">{{TABLE1}}</table></div>
+<h3 style="margin-top:28px">Table 2: held-out children</h3>
+{{TABLE2}}
+</div>
+</section>
+
+<section class="band" id="repro">
+<div class="wrap">
+<div class="head"><h2>One notebook reproduces every number</h2><p>run_all.ipynb reads the raw files and writes every table, figure and prediction; nothing is copied by hand.</p></div>
+<dl class="facts">
+<div><dt>Environment</dt><dd>Python {{PYTHON}}; numpy / pandas / scikit-learn {{VERSIONS}}</dd></div>
+<div><dt>Randomness</dt><dd>one seed, 2025, for the split, folds and models; four fixed CPU threads</dd></div>
+<div><dt>Last run</dt><dd>{{RUN}}, {{MINUTES}} minutes on a laptop</dd></div>
+<div><dt>Repeat runs</dt><dd>two fresh runs on 29 Nov gave identical tables and submission.csv; three proof runs follow the freeze</dd></div>
+</dl>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p><b>Data.</b> WiDS Datathon 2025, Kaggle: <a href="https://www.kaggle.com/competitions/widsdatathon2025">kaggle.com/competitions/widsdatathon2025</a>. Results are provisional until the model is frozen and the holdout is scored.</p>
+<p><b>References.</b></p>
+<ul>
+<li>Varoquaux, G. et al. (2010). Detection of brain functional-connectivity difference in post-stroke patients using group-level covariance modeling. MICCAI 2010, LNCS 6361, 200–208.</li>
+<li>Dadi, K. et al. (2019). Benchmarking functional connectome-based predictive models for resting-state fMRI. NeuroImage 192, 115–134.</li>
+<li>Lipton, Z. C., Elkan, C. &amp; Narayanaswamy, B. (2014). Optimal thresholding of classifiers to maximize F1 measure. ECML PKDD 2014, LNCS 8725, 225–239.</li>
+</ul>
+</div>
+</footer>
+</body>
+</html>
