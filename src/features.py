@@ -234,10 +234,12 @@ class GramPCA(BaseEstimator, TransformerMixin):
     children Gram matrix. Gives the same components as a full SVD (up to
     sign) but about six times faster when there are far fewer children than
     edges. n_components=None keeps every component with non-zero variance.
+    standardise=False only centres the columns, so each keeps its own scale.
     Mean, scale and components are learned in fit() only."""
 
-    def __init__(self, n_components: int | None = None):
+    def __init__(self, n_components: int | None = None, standardise: bool = True):
         self.n_components = n_components
+        self.standardise = standardise
 
     def fit(self, Z, y=None):
         self.fit_transform(Z)
@@ -246,7 +248,7 @@ class GramPCA(BaseEstimator, TransformerMixin):
     def fit_transform(self, Z, y=None):
         A = np.asarray(Z, dtype=np.float64)
         self.mean_ = A.mean(axis=0)
-        self.scale_ = A.std(axis=0)
+        self.scale_ = A.std(axis=0) if self.standardise else np.ones_like(self.mean_)
         self.scale_[self.scale_ == 0] = 1.0
         A = (A - self.mean_) / self.scale_
         variances, U = np.linalg.eigh(A @ A.T)
@@ -333,10 +335,13 @@ class TangentSpace(BaseEstimator, TransformerMixin):
         return out
 
 
-def tangent_block() -> Pipeline:
+def tangent_block(standardise: bool = True) -> Pipeline:
     """Block T: tangent-space features, then standardisation and PCA with every
-    component kept, as in block C."""
-    return Pipeline([("tangent", TangentSpace()), ("pca", GramPCA())])
+    component kept, as in block C. standardise=False skips the scaling, so the
+    penalty sees the tangent coordinates on their own scale: coordinates that
+    vary little between children count for less, as in the geometry of the
+    tangent space itself."""
+    return Pipeline([("tangent", TangentSpace()), ("pca", GramPCA(standardise=standardise))])
 
 
 def metadata_connectome_block(n_components: int = 50, profile: bool = False) -> FeatureUnion:

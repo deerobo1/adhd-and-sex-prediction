@@ -300,6 +300,27 @@ def fit_final(spec: Spec, X: pd.DataFrame, Y: pd.DataFrame, folds: np.ndarray) -
     return FinalModel(spec, estimators, thresholds)
 
 
+def chosen_penalties(estimator, path: str = "") -> dict[str, tuple[float, bool]]:
+    """The penalty C picked by every fitted LogisticRegressionCV inside an
+    estimator (through pipelines, feature unions and voting ensembles), with
+    whether it is the first or last value of its grid. A pick at the edge
+    means the grid should be wider."""
+    if hasattr(estimator, "Cs_") and hasattr(estimator, "C_"):
+        c = float(np.ravel(estimator.C_)[0])
+        return {path or "model": (c, bool(np.isclose(c, estimator.Cs_[0]) or np.isclose(c, estimator.Cs_[-1])))}
+    parts = []
+    if hasattr(estimator, "steps"):                                       # Pipeline
+        parts = estimator.steps
+    elif hasattr(estimator, "transformer_list"):                          # FeatureUnion
+        parts = estimator.transformer_list
+    elif hasattr(estimator, "named_estimators_"):                         # fitted VotingClassifier
+        parts = list(estimator.named_estimators_.items())
+    found = {}
+    for name, part in parts:
+        found.update(chosen_penalties(part, f"{path}/{name}" if path else name))
+    return found
+
+
 # ---------------------------------------------------------------------------
 # Table 2: the held-out children (scored once, in Section 8)
 # ---------------------------------------------------------------------------
