@@ -1,0 +1,2 @@
+﻿Model,ADHD F1 (weighted),Sex F1 (weighted),Project score,ADHD accuracy,Sex accuracy,"ADHD found, girls","ADHD found, boys",Predicted ADHD,Predicted female
+"ADHD LightGBM (M + G), sex tangent average",0.893,0.740,0.816,0.802,0.724,0.960,0.957,0.827,0.486
