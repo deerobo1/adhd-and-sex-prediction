@@ -10,10 +10,10 @@ T  tangent-space connectome (TangentSpace)
 """
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
-from scipy.cluster.hierarchy import cut_tree, linkage
-from scipy.spatial.distance import squareform
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -38,78 +38,27 @@ SITE = ["Basic_Demos_Study_Site", "MRI_Track_Scan_Location"]
 
 
 class ConnectomeSummarizer(BaseEstimator, TransformerMixin):
-    """Create one node, module, and whole-connectome feature row per child.
+    """Rebuild one symmetric 200 x 200 correlation matrix per child."""
 
-    Modules are learned without labels from the training rows passed to fit,
-    using average absolute connectivity and average-linkage clustering.
-    """
-
-    def __init__(self, n_regions: int = 200, n_modules: int = 10):
+    def __init__(self, n_regions: int = 200):
         self.n_regions = n_regions
-        self.n_modules = n_modules
 
     def fit(self, X, y=None):
-        if not isinstance(X, pd.DataFrame):
-            raise TypeError("ConnectomeSummarizer requires a DataFrame with named edge columns")
-        if self.n_regions < 2:
-            raise ValueError("n_regions must be at least 2")
-        if not 2 <= self.n_modules <= self.n_regions:
-            raise ValueError("n_modules must be between 2 and n_regions")
-        self.edge_columns_ = data.connectome_columns(X)
-        expected_count = self.n_regions * (self.n_regions - 1) // 2
-        if len(self.edge_columns_) != expected_count:
+        frame = X if isinstance(X, pd.DataFrame) else pd.DataFrame(X)
+        self.edge_columns_ = data.connectome_columns(frame)
+        if len(self.edge_columns_) != data.N_EDGES:
             raise ValueError(
-                f"Expected {expected_count} connectome edges, found {len(self.edge_columns_)}"
+                f"Expected {data.N_EDGES} connectome edges, found {len(self.edge_columns_)}"
             )
         self._validate_edge_pairs()
-        self.n_features_in_ = X.shape[1]
-        self.node_edge_indices_ = [
-            np.flatnonzero((self.row_indices_ == node) | (self.column_indices_ == node))
-            for node in range(self.n_regions)
-        ]
-        values = self._edge_values(X)
-        if len(values) == 0:
-            raise ValueError("Cannot learn connectome modules from an empty training set")
-
-        mean_absolute = np.zeros((self.n_regions, self.n_regions), dtype=np.float64)
-        mean_absolute[self.row_indices_, self.column_indices_] = np.abs(values).mean(axis=0)
-        mean_absolute[self.column_indices_, self.row_indices_] = mean_absolute[
-            self.row_indices_, self.column_indices_
-        ]
-        distance = 1.0 - mean_absolute
-        np.fill_diagonal(distance, 0.0)
-        tree = linkage(squareform(distance, checks=False), method="average")
-        learned = cut_tree(tree, n_clusters=[self.n_modules]).ravel()
-        cluster_order = sorted(
-            np.unique(learned),
-            key=lambda label: np.flatnonzero(learned == label)[0],
-        )
-        remap = {label: index for index, label in enumerate(cluster_order)}
-        self.module_labels_ = np.asarray([remap[label] for label in learned], dtype=int)
-        self.module_pairs_ = [
-            (left, right)
-            for left in range(self.n_modules)
-            for right in range(left, self.n_modules)
-        ]
-        self.module_edge_indices_ = []
-        for left, right in self.module_pairs_:
-            in_pair = (
-                (self.module_labels_[self.row_indices_] == left)
-                & (self.module_labels_[self.column_indices_] == right)
-            )
-            if left != right:
-                in_pair |= (
-                    (self.module_labels_[self.row_indices_] == right)
-                    & (self.module_labels_[self.column_indices_] == left)
-                )
-            self.module_edge_indices_.append(np.flatnonzero(in_pair))
+        self.n_features_in_ = frame.shape[1]
         return self
 
     def _validate_edge_pairs(self):
         pairs = set()
-        indices = []
+        pattern = re.compile(r"^(\d+)throw_(\d+)thcolumn$")
         for column in self.edge_columns_:
-            match = data.CONNECTOME_PATTERN.match(column)
+            match = pattern.match(column)
             if match is None:
                 raise ValueError(f"Invalid connectome edge name: {column}")
             row, column_index = map(int, match.groups())
@@ -118,7 +67,6 @@ class ConnectomeSummarizer(BaseEstimator, TransformerMixin):
             if row >= column_index:
                 raise ValueError(f"Edge is not upper-triangle with row < column: {column}")
             pairs.add((row, column_index))
-            indices.append((row, column_index))
 
         expected = {
             (row, column_index)
@@ -127,56 +75,27 @@ class ConnectomeSummarizer(BaseEstimator, TransformerMixin):
         }
         if pairs != expected:
             raise ValueError("Connectome edge names do not describe every upper-triangle pair exactly once")
-        self.row_indices_ = np.asarray([pair[0] for pair in indices])
-        self.column_indices_ = np.asarray([pair[1] for pair in indices])
-
-    def _edge_values(self, X):
-        if not isinstance(X, pd.DataFrame):
-            raise TypeError("ConnectomeSummarizer requires a DataFrame with named edge columns")
-        values = X[self.edge_columns_].to_numpy(dtype=np.float64)
-        if not np.isfinite(values).all():
-            raise ValueError("Connectome contains missing or infinite values")
-        return values
-
-    def rebuild_matrices(self, X):
-        """Return one symmetric correlation matrix per input child."""
-        return self._rebuild_matrices(self._edge_values(X))
-
-    def _rebuild_matrices(self, values):
-        matrices = np.repeat(
-            np.eye(self.n_regions, dtype=np.float64)[None, :, :],
-            repeats=len(values),
-            axis=0,
-        )
-        matrices[:, self.row_indices_, self.column_indices_] = values
-        matrices[:, self.column_indices_, self.row_indices_] = values
-        return matrices
 
     def transform(self, X):
-        values = self._edge_values(X)
-        node_strength = np.column_stack([
-            np.abs(values[:, edge_indices]).sum(axis=1)
-            for edge_indices in self.node_edge_indices_
-        ])
-        module_means = np.column_stack([
-            values[:, edge_indices].mean(axis=1)
-            if len(edge_indices)
-            else np.zeros(len(values), dtype=np.float64)
-            for edge_indices in self.module_edge_indices_
-        ])
-        whole_connectome = np.column_stack([values.mean(axis=1), values.std(axis=1)])
-        return np.hstack([node_strength, module_means, whole_connectome])
+        frame = X if isinstance(X, pd.DataFrame) else pd.DataFrame(X)
+        values = frame[self.edge_columns_].to_numpy(dtype=np.float64)
+        if not np.isfinite(values).all():
+            raise ValueError("Connectome contains missing or infinite values")
 
-    def get_feature_names_out(self, input_features=None):
-        node_names = [f"node_strength_{node}" for node in range(self.n_regions)]
-        module_names = [
-            f"module_mean_{left}_{right}"
-            for left, right in self.module_pairs_
-        ]
-        return np.asarray(
-            node_names + module_names + ["connectome_mean", "connectome_sd"],
-            dtype=object,
+        matrices = np.repeat(
+            np.eye(self.n_regions, dtype=np.float64)[None, :, :],
+            repeats=len(frame),
+            axis=0,
         )
+        for edge_index, column in enumerate(self.edge_columns_):
+            row, column_index = map(
+                int,
+                re.match(r"^(\d+)throw_(\d+)thcolumn$", column).groups(),
+            )
+            edge_values = values[:, edge_index]
+            matrices[:, row, column_index] = edge_values
+            matrices[:, column_index, row] = edge_values
+        return matrices
 
 
 # ---------------------------------------------------------------------------
@@ -348,14 +267,6 @@ def metadata_connectome_block(n_components: int = 50, profile: bool = False) -> 
         ("rescale", StandardScaler()),
     ])
     return FeatureUnion([("meta", metadata_block(profile=profile)), ("connectome", connectome)])
-
-
-def metadata_engineered_block(n_modules: int = 10) -> FeatureUnion:
-    """Blocks M and G side by side; G learns its modules on each training split."""
-    return FeatureUnion([
-        ("meta", metadata_block()),
-        ("engineered", ConnectomeSummarizer(n_regions=data.N_REGIONS, n_modules=n_modules)),
-    ])
 
 
 def metadata_block(keep_site: bool = False, profile: bool = False):
