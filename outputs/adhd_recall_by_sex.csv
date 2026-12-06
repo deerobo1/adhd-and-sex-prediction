@@ -18,4 +18,10 @@ Metric rule: per target,0.945,0.933,0.526,0.601,0.012,3
 "Joint 4-class LR, metadata + connectome",0.95,0.955,0.55,0.647,-0.005,3
 Metric rule: joint 4-class LR,0.955,0.953,0.588,0.653,0.002,3
 "LR, tangent-space connectome",1.0,0.998,0.993,0.994,0.002,0
+"LR, tangent space, unstandardised",0.985,0.985,0.97,0.977,0.0,2
+"LR, tangent space, average of both",0.995,0.998,0.993,0.982,-0.003,1
 "LR, ADHD metadata + connectome, sex tangent",0.97,0.963,0.581,0.665,0.007,2
+"LR, ADHD metadata + connectome, sex tangent average",0.97,0.963,0.581,0.665,0.007,2
+"LightGBM, engineered connectome, tuned thresholds",0.965,0.955,0.481,0.619,0.01,2
+"Random forest, engineered connectome, tuned thresholds",0.965,0.95,0.61,0.705,0.015,2
+"ADHD LightGBM (M + G), sex tangent average",0.965,0.955,0.481,0.619,0.01,2

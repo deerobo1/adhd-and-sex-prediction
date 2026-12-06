@@ -16,14 +16,17 @@ REPO = HERE.parent
 OUT = REPO / "outputs"
 NOTEBOOK = REPO / "run_all.ipynb"
 
-FINAL = "LR, ADHD metadata + connectome, sex tangent"   # provisional until the freeze
+FINAL = "ADHD LightGBM (M + G), sex tangent average"   # frozen 6 Dec 2026
+AVERAGE_SEX = "LR, ADHD metadata + connectome, sex tangent average"
 PREVIOUS = "LR, metadata + connectome"
+TANGENT_SEX = "LR, ADHD metadata + connectome, sex tangent"
+TANGENT, AVERAGE = "LR, tangent-space connectome", "LR, tangent space, average of both"
 FLOOR = "Dummy: always positive"
 METADATA = "Logistic regression, metadata, tuned thresholds"
 PER_TARGET = "LR, per target: ADHD metadata, sex + connectome"
 # Context only, not comparable with cross-validation: Kaggle private leaderboard, read 22 Nov 2026.
 LEADERBOARD = {"1st place": 0.821, "20th place": 0.802}
-LO, HI = 0.66, 0.83                         # chart scale (project score)
+LO, HI = 0.66, 0.84                         # chart scale (project score)
 
 esc = html.escape
 
@@ -78,7 +81,9 @@ PAIRS = ([(METADATA, "LR, metadata + profile features"), (METADATA, "LR, metadat
          + [("LR, metadata + connectome, no class weights", "Metric rule: metadata + connectome"),
             ("Per target, no class weights", "Metric rule: per target"),
             ("Joint 4-class LR, metadata + connectome", "Metric rule: joint 4-class LR"),
-            ("LR, connectome only", "LR, tangent-space connectome"), (PREVIOUS, FINAL)])
+            ("LR, connectome only", TANGENT), (TANGENT, "LR, tangent space, unstandardised"), (TANGENT, AVERAGE),
+            (PREVIOUS, TANGENT_SEX), (TANGENT_SEX, AVERAGE_SEX), (AVERAGE_SEX, FINAL)]
+         + [(PREVIOUS, m) for m in row if m.endswith("engineered connectome, tuned thresholds")])
 PAIRS = [p for p in PAIRS if p[0] in row and p[1] in row]
 gain, won_final, _ = compare(PREVIOUS, FINAL)
 
@@ -108,7 +113,7 @@ def ticks():
 
 
 def dumbbells():
-    lo, hi = 0.74, 0.83
+    lo, hi = 0.74, 0.84
     p = lambda v: (v - lo) / (hi - lo) * 100
     out = []
     for k in sorted(folds[FINAL]):
@@ -153,17 +158,21 @@ def table2_html():
 
 s = by_sex[FINAL]
 fill = {
-    "TITLE_FINDING": f"Tangent-space brain features lift the cross-validated score from {num(PREVIOUS):.3f} to {num(FINAL):.3f}",
+    "TITLE_FINDING": f"Tangent-space features for sex and LightGBM for ADHD lift the cross-validated score from "
+                     f"{num(PREVIOUS):.3f} to {num(FINAL):.3f}",
     "FINAL_SCORE": esc(row[FINAL][SCORE]), "GAIN": f"{gain:+.3f}", "WON": str(won_final),
     "PREV": f"{num(PREVIOUS):.3f}", "SEX_F1": f"{num(FINAL, SEX_F1):.3f}", "SEX_PREV": f"{num(PREVIOUS, SEX_F1):.3f}",
-    "ADHD_F1": f"{num(FINAL, ADHD_F1):.3f}", "ADHD_NOTE": f"against {num(FLOOR, ADHD_F1):.3f} for always predicting ADHD",
-    "FINAL_DESC": f"ADHD from M + C, sex from T; refitted on all {n_dev} development children",
+    "ADHD_F1": f"{num(FINAL, ADHD_F1):.3f}", "ADHD_NOTE": f"up from {num(PREVIOUS, ADHD_F1):.3f}; always predicting ADHD gives {num(FLOOR, ADHD_F1):.3f}",
+    "FINAL_DESC": f"ADHD from LightGBM on M + G, sex from the average of two T models; refitted on all {n_dev} "
+                  "development children",
+    "STATUS": ("The model was frozen on 6 December 2026, and the holdout was then scored once."
+               if table2 else "Results are provisional until the model is frozen and the holdout is scored."),
     "FLOOR": f"{num(FLOOR):.3f}", "N_DEV": n_dev, "N_HOLD": n_holdout,
     "N_TEST": n_test, "N_ROWS": str(len(table1)), "DOT_ROWS": dot_rows(), "TICKS": ticks(),
     "REF_POS": f"{pos(num(FLOOR)):.2f}", "DUMBBELLS": dumbbells(), "TABLE1": table1_html(),
     "DECISIONS": decisions_html(), "TABLE2": table2_html(),
     "BASE_05": f"{num('Logistic regression, metadata (baseline)'):.3f}", "BASE_TUNED": f"{num(METADATA):.3f}",
-    "TANGENT_SEX": f"{num('LR, tangent-space connectome', SEX_F1):.3f}",
+    "TANGENT_SEX": f"{num(TANGENT, SEX_F1):.3f}", "AVERAGE_SEX": f"{num(AVERAGE, SEX_F1):.3f}",
     "RAW_SEX": f"{num('LR, connectome only', SEX_F1):.3f}",
     **{key: f"{float(s[col]):.3f}" for key, col in [("REC_G", "adhd_recall_girls"), ("REC_B", "adhd_recall_boys"),
                                                      ("FPR_G", "adhd_fpr_girls"), ("FPR_B", "adhd_fpr_boys")]},

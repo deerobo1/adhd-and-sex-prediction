@@ -17,5 +17,11 @@ Metric rule: metadata + connectome,0.884 ± 0.005,0.666 ± 0.021,0.775 ± 0.011,
 Metric rule: per target,0.877 ± 0.012,0.659 ± 0.024,0.768 ± 0.012,0.777,0.530
 "Joint 4-class LR, metadata + connectome",0.879 ± 0.005,0.656 ± 0.025,0.767 ± 0.014,0.777,0.540
 Metric rule: joint 4-class LR,0.877 ± 0.004,0.658 ± 0.021,0.767 ± 0.012,0.771,0.528
-"LR, tangent-space connectome",0.850 ± 0.002,0.729 ± 0.008,0.789 ± 0.003,0.686,0.722
-"LR, ADHD metadata + connectome, sex tangent",0.883 ± 0.006,0.729 ± 0.008,0.806 ± 0.003,0.778,0.722
+"LR, tangent-space connectome",0.850 ± 0.002,0.730 ± 0.008,0.790 ± 0.003,0.686,0.722
+"LR, tangent space, unstandardised",0.845 ± 0.009,0.740 ± 0.025,0.793 ± 0.014,0.682,0.705
+"LR, tangent space, average of both",0.850 ± 0.003,0.748 ± 0.020,0.799 ± 0.009,0.687,0.727
+"LR, ADHD metadata + connectome, sex tangent",0.883 ± 0.006,0.730 ± 0.008,0.807 ± 0.004,0.778,0.722
+"LR, ADHD metadata + connectome, sex tangent average",0.883 ± 0.006,0.748 ± 0.020,0.816 ± 0.008,0.778,0.727
+"LightGBM, engineered connectome, tuned thresholds",0.890 ± 0.011,0.620 ± 0.008,0.755 ± 0.005,0.795,0.363
+"Random forest, engineered connectome, tuned thresholds",0.873 ± 0.004,0.624 ± 0.006,0.749 ± 0.001,0.760,0.359
+"ADHD LightGBM (M + G), sex tangent average",0.890 ± 0.011,0.748 ± 0.020,0.819 ± 0.011,0.795,0.727

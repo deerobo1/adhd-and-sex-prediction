@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.ticker import FormatStrFormatter
 
 ACCENT = "#2a78d6"   # the model the figure is about
 NEUTRAL = "#898781"  # every other mark
@@ -21,6 +22,7 @@ INK = "#0b0b0b"      # primary text
 INK_2 = "#52514e"    # axis labels and ticks
 GRID = "#e1e0d9"     # hairline gridlines
 AXIS = "#c3c2b7"     # baseline
+FLOOR = "Dummy: always positive"  # the score any real model must beat
 
 
 def _style(ax) -> None:
@@ -31,6 +33,43 @@ def _style(ax) -> None:
     ax.tick_params(axis="y", colors=INK, labelsize=9, length=0)
     ax.xaxis.grid(True, color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
+
+
+def _score_limits(means: np.ndarray, sds: np.ndarray, pad: float, keep_above: float = 0.6) -> tuple[float, float]:
+    """x limits on a 0.02 grid, from just below the lowest whisker of the rows scoring above `keep_above` to just
+    past the highest whisker, plus `pad` for the one value label. Rows below the left limit are drawn off-scale."""
+    shown = means >= keep_above
+    lo = np.floor(np.min(means[shown] - sds[shown]) / 0.02 + 1e-9) * 0.02
+    hi = np.ceil(np.max(means + sds) / 0.02 - 1e-9) * 0.02
+    return float(lo), float(hi + pad)
+
+
+def _score_dots(ax, y, means, sds, colors, lo: float, hi: float, dot: float, line: float, fontsize: float) -> None:
+    """A dot at each row's mean with a ± 1 SD whisker in the same colour. The axis is zoomed to where the rows
+    differ, so a row below it gets a left-pointing marker at the edge and its value instead."""
+    for yi, m, s, c in zip(y, means, sds, colors):
+        if m < lo:
+            ax.plot(lo + 0.03 * (hi - lo), yi, marker="<", color=c, markersize=dot, zorder=3)
+            ax.text(lo + 0.055 * (hi - lo), yi, f"{m:.3f}, off the scale", va="center", ha="left", color=INK_2,
+                    fontsize=fontsize)
+            continue
+        ax.plot([m - s, m + s], [yi, yi], color=c, linewidth=line, solid_capstyle="round", zorder=2)
+        ax.plot(m, yi, marker="o", color=c, markersize=dot, markeredgecolor="white", markeredgewidth=dot / 4,
+                zorder=3)
+
+
+def _floor_line(ax, value: float, label: str | None, fontsize: float) -> None:
+    """The always-positive score as a dashed reference line: a threshold, not a gridline."""
+    ax.axvline(value, color=INK_2, linewidth=0.9, linestyle=(0, (4, 3)), zorder=1)
+    if label:
+        ax.text(value, 1.0, f" {label} ({value:.3f})", transform=ax.get_xaxis_transform(), va="bottom", ha="left",
+                color=INK_2, fontsize=fontsize)
+
+
+def _save(fig, path: Path, **kwargs) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=200, facecolor="white", **kwargs)
 
 
 def confusion_matrices(confusion: dict, path: Path):
@@ -66,65 +105,76 @@ def confusion_matrices(confusion: dict, path: Path):
 
 def slide_scores_chart(table_numeric: pd.DataFrame, labels: dict, highlight: str, path: Path,
                        width_in: float = 7.1, height_in: float = 2.75, fontsize: int = 18):
-    """The bar chart for slide 4: only the rows shown on the slide, with short
-    labels, drawn at exactly the size it is placed at, so its text is 18 pt on
-    the slide. `labels` maps Table 1 model names to the short names."""
+    """The score chart for slide 4: only the rows shown on the slide, with short labels, drawn at exactly the
+    size it is placed at, so its text is 18 pt on the slide. `labels` maps Table 1 model names to the short
+    names. Dots and ± SD whiskers on an axis zoomed to where the rows differ; the dashed line is always-positive."""
     rows = table_numeric[table_numeric["model"].isin(labels)]
-    names = [labels[m] + (" (final)" if m == highlight else "") for m in rows["model"]]
+    models = rows["model"].tolist()
+    names = [labels[m] + (" (final)" if m == highlight else "") for m in models]
     means, sds = rows["project_score_mean"].to_numpy(), rows["project_score_sd"].to_numpy()
     y = np.arange(len(names))[::-1]
-    colors = [ACCENT if m == highlight else NEUTRAL for m in rows["model"]]
+    lo, hi = _score_limits(means, sds, pad=0.04)
 
     with plt.rc_context({"font.size": fontsize}):
         fig, ax = plt.subplots(figsize=(width_in, height_in))
-        ax.barh(y, means, height=0.55, color=colors, zorder=2)
-        ax.errorbar(means, y, xerr=sds, fmt="none", ecolor=INK, elinewidth=1.2, capsize=3, zorder=3)
+        if FLOOR in models:  # the "Always positive" row sits on the line and names it
+            _floor_line(ax, means[models.index(FLOOR)], None, fontsize)
+        _score_dots(ax, y, means, sds, [ACCENT if m == highlight else NEUTRAL for m in models], lo, hi,
+                    dot=10, line=2.5, fontsize=fontsize)
+        if highlight in models:  # label only the model the slide is about
+            i = models.index(highlight)
+            ax.text(means[i] + sds[i] + 0.004, y[i], f"{means[i]:.3f}", va="center", ha="left", color=INK,
+                    fontsize=fontsize)
         ax.set_yticks(y, names)
-        ax.set_xlim(0, 1)
-        ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0", "0.25", "0.5", "0.75", "1"])
-        ax.set_xlabel("Project score (mean ± SD)", color=INK_2, fontsize=fontsize)  # short, so it fits
+        ax.set_ylim(-0.6, len(names) - 0.4)
+        ax.set_xlim(lo, hi)
+        ax.set_xticks(np.arange(np.ceil(lo / 0.05 - 1e-9) * 0.05, hi, 0.05))
+        ax.xaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+        ax.set_xlabel("Score (mean ± SD)", color=INK_2, fontsize=fontsize)  # short, so it fits
         ax.set_ylabel("Model", color=INK_2, fontsize=fontsize)
         _style(ax)
         ax.tick_params(labelsize=fontsize)
         fig.tight_layout(pad=0.2)
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(path, dpi=200, facecolor="white")  # no bbox trimming: keeps the exact size
+        _save(fig, path)  # no bbox trimming: keeps the exact size
     return fig
 
 
-def project_score_bars(table_numeric: pd.DataFrame, highlight: str, path: Path):
-    """Fig 1: the project score of every Table 1 row (mean, with SD over the
-    folds as error bars), in Table 1 order, final model highlighted."""
-    names = table_numeric["model"].tolist()
+def project_score_chart(table_numeric: pd.DataFrame, highlight: str, path: Path):
+    """Fig 1: the project score of every Table 1 row, in Table 1 order: a dot at the mean and a ± 1 SD whisker over
+    the folds, final model highlighted. The axis is zoomed to where the rows differ (a row below it is marked at
+    the edge with its value); the dashed line is always-positive, the floor any real model must beat."""
+    models = table_numeric["model"].tolist()
     means = table_numeric["project_score_mean"].to_numpy()
     sds = table_numeric["project_score_sd"].to_numpy()
-    y = np.arange(len(names))[::-1]  # first Table 1 row at the top
+    y = np.arange(len(models))[::-1]  # first Table 1 row at the top
+    lo, hi = _score_limits(means, sds, pad=0.014)
 
-    fig, ax = plt.subplots(figsize=(8.5, 1.5 + 0.28 * len(names)))  # compact: Table 1 is long
-    ax.barh(y, means, height=0.36, color=[ACCENT if n == highlight else NEUTRAL for n in names], zorder=2)
-    ax.errorbar(means, y, xerr=sds, fmt="none", ecolor=INK, elinewidth=1.0, capsize=3, capthick=1.0, zorder=3)
-    ax.set_yticks(y, [f"{n}  (final)" if n == highlight else n for n in names])
-    ax.set_xlim(0, 1)
-    ax.set_xticks(np.linspace(0, 1, 6))
-    ax.set_xlabel("Project score (mean of the weighted F1 for ADHD and for sex)", color=INK_2, fontsize=9.5)
-    ax.set_ylabel("Model (Table 1 row)", color=INK_2, fontsize=9.5)
+    fig, ax = plt.subplots(figsize=(6.3, 0.85 + 0.155 * len(models)))  # drawn at its printed size: 8 pt text
+    if FLOOR in models:
+        _floor_line(ax, means[models.index(FLOOR)], "always positive", 8)
+    _score_dots(ax, y, means, sds, [ACCENT if m == highlight else NEUTRAL for m in models], lo, hi,
+                dot=6, line=1.6, fontsize=8)
+    if highlight in models:  # label only the model the figure is about
+        i = models.index(highlight)
+        ax.text(means[i] + sds[i] + 0.003, y[i], f"{means[i]:.3f}", va="center", ha="left", color=INK, fontsize=8)
+    ax.set_yticks(y, [f"{m}  (final)" if m == highlight else m for m in models])
+    ax.set_ylim(-0.6, len(models) - 0.4)
+    ax.set_xlim(lo, hi)
+    ax.set_xticks(np.arange(np.ceil(lo / 0.04 - 1e-9) * 0.04, hi, 0.04))
+    ax.xaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+    ax.set_xlabel("Project score: mean ± SD over the same 5 folds", color=INK_2, fontsize=8,
+                  loc="right")  # the long row names leave the plot narrow: align the title to its right end
+    ax.set_ylabel("Model (Table 1 row)", color=INK_2, fontsize=8)
     _style(ax)
-    if highlight in names:  # label only the bar the figure is about
-        i = names.index(highlight)
-        ax.text(means[i] + sds[i] + 0.012, y[i], f"{means[i]:.3f}", va="center", ha="left", color=INK, fontsize=9)
-    # Figure-level title aligned to the left edge, so long model names can't push it off the canvas.
-    fig.suptitle("Cross-validated project score by model (mean ± SD over the same 5 folds)",
-                 x=0.01, ha="left", color=INK, fontsize=10.5)
-    fig.tight_layout()
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=200, facecolor="white")
+    ax.tick_params(labelsize=8)
+    fig.tight_layout(pad=0.3)
+    _save(fig, path)
     return fig
 
 
 def feature_block_comparison(fold_scores: dict[str, pd.DataFrame], path: Path):
-    """Fig 3: compare logistic-regression input blocks on the same CV folds."""
+    """Fig 3: compare logistic-regression input blocks on the same CV folds: a dot at the mean and a
+    ± 1 SD whisker over the folds, each panel on its own axis zoomed to where the blocks differ."""
     labels = {
         "Logistic regression, metadata, tuned thresholds": "Metadata",
         "LR, connectome only": "Connectome",
@@ -146,27 +196,30 @@ def feature_block_comparison(fold_scores: dict[str, pd.DataFrame], path: Path):
         ("project_score", "Project score"),
     ]
     y = np.arange(len(labels))[::-1]
-    fig, axes = plt.subplots(1, len(metrics), figsize=(9.4, 3.2), sharey=True)
+    fig, axes = plt.subplots(1, len(metrics), figsize=(6.3, 2.5), sharey=True)  # printed size: 8 pt text
     reference_name = "LR, metadata + connectome"
+    colors = [ACCENT if name == reference_name else NEUTRAL for name in labels]
     for ax, (metric, title) in zip(axes, metrics):
         means = np.asarray([fold_scores[name][metric].mean() for name in labels])
         sds = np.asarray([fold_scores[name][metric].std(ddof=1) for name in labels])
-        colors = [ACCENT if name == reference_name else NEUTRAL for name in labels]
-        ax.barh(y, means, height=0.56, color=colors, zorder=2)
-        ax.errorbar(means, y, xerr=sds, fmt="none", ecolor=INK, capsize=3, zorder=3)
-        ax.set_xlim(0, 1)
-        ax.set_xticks(np.linspace(0, 1, 5))
+        # Each panel is zoomed to where the blocks differ (its own scale), so gaps of 0.01-0.04 are visible.
+        lo, hi = _score_limits(means, sds, pad=0.004, keep_above=0.0)
+        _score_dots(ax, y, means, sds, colors, lo, hi, dot=6, line=1.6, fontsize=8)
+        ax.set_xlim(lo, hi)
+        step = 0.02 if hi - lo <= 0.09 else 0.04  # at most about four ticks in a narrow panel
+        ax.set_xticks(np.arange(np.ceil(lo / step - 1e-9) * step, hi, step))
+        ax.xaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+        ax.set_ylim(-0.6, len(labels) - 0.4)
         ax.set_title(title, color=INK, fontsize=9)
         ax.set_xlabel("Mean ± SD", color=INK_2, fontsize=8)
         _style(ax)
+        ax.tick_params(labelsize=8)
     axes[0].set_yticks(y, [labels[name] for name in labels])
     axes[0].set_ylabel("Input block (logistic regression)", color=INK_2, fontsize=8)
     for ax in axes[1:]:
         ax.tick_params(axis="y", left=False, labelleft=False)
     fig.suptitle("Development-set CV comparison of connectome input blocks", x=0.01,
-                 ha="left", color=INK, fontsize=10)
+                 ha="left", color=INK, fontsize=9)
     fig.tight_layout()
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=200, facecolor="white")
+    _save(fig, path)
     return fig

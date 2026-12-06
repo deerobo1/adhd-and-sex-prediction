@@ -104,7 +104,7 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <h1>{{TITLE_FINDING}}</h1>
 <p class="lede">We predict whether each child has an ADHD diagnosis and whether the child is female, from parent questionnaires and brain-connectivity scans, using traditional machine learning only. Every score here is 5-fold cross-validation on {{N_DEV}} development children; the {{N_HOLD}} held-out children stay locked until the model is frozen.</p>
 <div class="figs">
-<div><b>{{FINAL_SCORE}}</b><span>project score of the final model (provisional)</span></div>
+<div><b>{{FINAL_SCORE}}</b><span>cross-validated project score of the final model</span></div>
 <div><b>{{GAIN}}</b><span>over questionnaires + brain ({{PREV}}), better in {{WON}} of 5 folds</span></div>
 <div><b>{{SEX_F1}}</b><span>sex F1 (weighted), up from {{SEX_PREV}}</span></div>
 <div><b>{{ADHD_F1}}</b><span>ADHD F1 (weighted), {{ADHD_NOTE}}</span></div>
@@ -136,8 +136,8 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <div class="st">Development set<small>{{N_DEV}} children</small></div>
 </div>
 <div class="lane cv"><span class="lane-name">5-fold cross-validation, the same folds for every model</span>
-<div class="st">Feature blocks<small>M questionnaires · C connectivity PCA · T tangent space</small></div>
-<div class="st">Logistic regression<small>one model per target; for brain blocks the penalty is chosen by inner CV</small></div>
+<div class="st">Feature blocks<small>M questionnaires · C connectivity PCA · T tangent space · G engineered connectivity</small></div>
+<div class="st">Models<small>logistic regression per target, penalty for brain blocks chosen by inner CV; LightGBM and random forest on M + G</small></div>
 <div class="st">Threshold per target<small>chosen by inner 5-fold CV for weighted F1</small></div>
 <div class="st">Table 1<small>{{N_ROWS}} rows, mean ± SD</small></div>
 </div>
@@ -158,7 +158,8 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <div><h3>Feature blocks</h3><dl class="blocks">
 <dt>M, questionnaires</dt><dd>18 questionnaire and age scores and 4 parent scores, imputed with missing-value flags and standardised; ethnicity and race one-hot. Site, scan location and enrolment year are left out.</dd>
 <dt>C, connectivity</dt><dd>Fisher z of the 19,900 correlations, standardised, PCA keeping every component: ridge on all edges.</dd>
-<dt>T, tangent space</dt><dd>Each child's 200 × 200 matrix, shrunk by 0.1, whitened by the training children's average matrix and passed through a matrix logarithm, then as C. On brain data alone, sex F1 rises from {{RAW_SEX}} (C) to {{TANGENT_SEX}} (T).</dd>
+<dt>T, tangent space</dt><dd>Each child's 200 × 200 matrix, shrunk by 0.1, whitened by the training children's average matrix and passed through a matrix logarithm, then as C. On brain data alone, sex F1 rises from {{RAW_SEX}} (C) to {{TANGENT_SEX}} (T). Without the standardisation, coordinates that vary little between children count for less; averaging the two models' probabilities gives {{AVERAGE_SEX}}.</dd>
+<dt>G, engineered connectivity</dt><dd>257 summaries per child: the absolute strength of each of the 200 regions, the mean connectivity within and between 10 modules of regions found without labels inside each training fold, and the overall mean and SD. Used by LightGBM and the random forest; the final model takes its ADHD predictions from LightGBM on M + G.</dd>
 </dl></div>
 <div><h3>Imbalance and the 2× weight</h3><ul>
 <li>Tuned thresholds take the questionnaire model from {{BASE_05}} at a 0.5 cut-off to {{BASE_TUNED}}.</li>
@@ -173,7 +174,7 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <div class="wrap split">
 <div><div class="head"><h2>A change stays only if it wins on the folds</h2><p>Each candidate against the model it changes: difference in mean project score and the number of folds it wins. The rule is a higher mean and at least 4 wins out of 5.</p></div>
 <div class="scroll"><table class="dec stack">{{DECISIONS}}</table></div></div>
-<div><div class="head"><h2>Fold by fold: sex from tangent space</h2><p>Project score of questionnaires + brain (grey) and the final model (blue) on each fold; only the sex model differs.</p></div>
+<div><div class="head"><h2>Fold by fold: final model against questionnaires + brain</h2><p>Project score of logistic regression on questionnaires + brain (grey) and the final model (blue) on each fold. The final model takes sex from tangent space and ADHD from LightGBM.</p></div>
 <div class="dots bells">{{DUMBBELLS}}</div>
 <h3 style="margin-top:28px">ADHD found in girls and in boys, final model</h3>
 <div class="scroll"><table class="mini"><thead><tr><th>Children with or without ADHD</th><th>Girls</th><th>Boys</th></tr></thead><tbody>
@@ -208,7 +209,7 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 
 <footer class="band">
 <div class="wrap">
-<p><b>Data.</b> WiDS Datathon 2025, Kaggle: <a href="https://www.kaggle.com/competitions/widsdatathon2025">kaggle.com/competitions/widsdatathon2025</a>. Results are provisional until the model is frozen and the holdout is scored.</p>
+<p><b>Data.</b> WiDS Datathon 2025, Kaggle: <a href="https://www.kaggle.com/competitions/widsdatathon2025">kaggle.com/competitions/widsdatathon2025</a>. {{STATUS}}</p>
 <p><b>References.</b></p>
 <ul>
 <li>Varoquaux, G. et al. (2010). Detection of brain functional-connectivity difference in post-stroke patients using group-level covariance modeling. MICCAI 2010, LNCS 6361, 200–208.</li>

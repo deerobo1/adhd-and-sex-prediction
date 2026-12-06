@@ -5,7 +5,7 @@ clustering, ...) is fitted on the training folds of each split only.
 
 M  metadata, optionally with questionnaire profile features
 C  raw connectome (Fisher-z, standardise, PCA)
-G  engineered connectome (ConnectomeSummarizer, being written)
+G  engineered connectome (ConnectomeSummarizer: region strengths, module means, overall mean and SD)
 T  tangent-space connectome (TangentSpace)
 """
 from __future__ import annotations
