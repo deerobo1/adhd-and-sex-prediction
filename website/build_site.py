@@ -46,6 +46,12 @@ for r in read("cv_fold_scores.csv"):
     folds.setdefault(r["model"], {})[int(r["fold"])] = r
 by_sex = {r["model"]: r for r in read("adhd_recall_by_sex.csv")}
 table2 = read("table2.csv") if (OUT / "table2.csv").exists() else None
+# Holdout runs logged by the notebook: (date and time, holdout project score, model).
+runs = re.findall(r"^(\S+ \S+)\s+holdout project score ([\d.]+)\s+model: (.+?)\s+seed:",
+                  (OUT / "run_log.txt").read_text(encoding="utf-8"), flags=re.M) if (OUT / "run_log.txt").exists() else []
+# The one Kaggle late submission of the frozen model (written by hand from the Kaggle CLI; not a notebook output).
+KAGGLE_FILE = HERE / "kaggle_late_submission.json"
+kaggle = json.loads(KAGGLE_FILE.read_text(encoding="utf-8")) if KAGGLE_FILE.exists() else None
 
 # Facts the notebook printed in its last run.
 text = "\n".join("".join(o.get("text", "")) for c in json.load(open(NOTEBOOK, encoding="utf-8"))["cells"]
@@ -82,8 +88,9 @@ PAIRS = ([(METADATA, "LR, metadata + profile features"), (METADATA, "LR, metadat
             ("Per target, no class weights", "Metric rule: per target"),
             ("Joint 4-class LR, metadata + connectome", "Metric rule: joint 4-class LR"),
             ("LR, connectome only", TANGENT), (TANGENT, "LR, tangent space, unstandardised"), (TANGENT, AVERAGE),
-            (PREVIOUS, TANGENT_SEX), (TANGENT_SEX, AVERAGE_SEX), (AVERAGE_SEX, FINAL)]
-         + [(PREVIOUS, m) for m in row if m.endswith("engineered connectome, tuned thresholds")])
+            (PREVIOUS, TANGENT_SEX), (TANGENT_SEX, AVERAGE_SEX)]
+         + [(PREVIOUS, m) for m in row if m.endswith("engineered connectome, tuned thresholds")]
+         + [(AVERAGE_SEX, FINAL)])
 PAIRS = [p for p in PAIRS if p[0] in row and p[1] in row]
 gain, won_final, _ = compare(PREVIOUS, FINAL)
 
@@ -152,11 +159,17 @@ def table2_html():
         return (f'<p class="note">Not scored yet. The {n_holdout} held-out children open once, after the model is '
                 "frozen; the three proof runs then repeat that score.</p>")
     r = table2[0]
-    return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{esc(k)}</th>" for k in r) + "</tr></thead><tbody><tr>"
-            + "".join(f'<td>{esc(v)}</td>' for v in r.values()) + "</tr></tbody></table></div>")
+    assert r["Model"] == FINAL, "table2.csv was not written by the final model"
+    rows = "".join(f"<tr><td>{esc(k)}</td><td>{esc(v)}</td></tr>" for k, v in r.items() if k != "Model")
+    return (f'<p class="note">The final model, refitted on all {n_dev} development children and scored once on the '
+            f"{n_holdout} held-out children: project score {esc(r['Project score'])}, against "
+            f"{esc(row[FINAL][SCORE])} in cross-validation.</p>"
+            '<div class="scroll"><table class="t2"><thead><tr><th>Measure</th><th>Held out</th></tr></thead>'
+            f"<tbody>{rows}</tbody></table></div>")
 
 
 s = by_sex[FINAL]
+proof = [r for r in runs if r[2] == FINAL][-3:]
 fill = {
     "TITLE_FINDING": f"Tangent-space features for sex and LightGBM for ADHD lift the cross-validated score from "
                      f"{num(PREVIOUS):.3f} to {num(FINAL):.3f}",
@@ -165,6 +178,18 @@ fill = {
     "ADHD_F1": f"{num(FINAL, ADHD_F1):.3f}", "ADHD_NOTE": f"up from {num(PREVIOUS, ADHD_F1):.3f}; always predicting ADHD gives {num(FLOOR, ADHD_F1):.3f}",
     "FINAL_DESC": f"ADHD from LightGBM on M + G, sex from the average of two T models; refitted on all {n_dev} "
                   "development children",
+    "HOLD_LEDE": (f"the {n_holdout} held-out children were opened once, after the model was frozen, and gave a "
+                  f"project score of {table2[0]['Project score']}" if table2
+                  else f"the {n_holdout} held-out children stay locked until the model is frozen"),
+    "REPEAT": (f"three fresh runs of the frozen notebook ({proof[0][0]} to {proof[-1][0]}) logged the same holdout "
+               f"project score, {proof[0][1]}" if len(proof) == 3 and len({r[1] for r in proof}) == 1 else
+               "two fresh runs on 29 Nov gave identical tables and submission.csv; three proof runs follow the freeze"),
+    "KAGGLE_NOTE": (f"One late submission of the frozen model on {kaggle['date']} scored {kaggle['private']:.3f} on the "
+                    f"private and {kaggle['public']:.3f} on the public leaderboard, below the holdout's "
+                    f"{table2[0]['Project score']}: Kaggle's test children were enrolled in later years than ours and "
+                    "almost all at a study site that supplied few of ours, so some drop is expected. It is a second "
+                    "result, used for no decision." if kaggle and table2 else
+                    "A comparable figure will come from one late submission of the frozen model."),
     "STATUS": ("The model was frozen on 6 December 2026, and the holdout was then scored once."
                if table2 else "Results are provisional until the model is frozen and the holdout is scored."),
     "FLOOR": f"{num(FLOOR):.3f}", "N_DEV": n_dev, "N_HOLD": n_holdout,

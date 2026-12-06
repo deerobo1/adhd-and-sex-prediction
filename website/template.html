@@ -86,6 +86,7 @@ tr.final td{background:var(--hl);font-weight:700}
 .dec td:nth-child(2){text-align:left;white-space:normal;color:var(--muted)}
 .dec th:nth-child(2){text-align:left}
 .mini td,.mini th{padding:6px 8px}
+table.t2{width:auto;min-width:min(100%,24em)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px 32px;margin:0}
 .facts div{border-top:1px solid var(--rule);padding-top:8px}
 .facts dt{color:var(--muted);font-size:15px}
@@ -102,7 +103,7 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <div class="wrap">
 <nav class="nav" aria-label="Sections"><span class="brand">WiDS Datathon 2025 · PRML project</span><span class="links"><a href="#results">Results</a><a href="#method">Method</a><a href="#decisions">Decisions</a><a href="#table1">Table 1</a><a href="#repro">Reproducibility</a></span></nav>
 <h1>{{TITLE_FINDING}}</h1>
-<p class="lede">We predict whether each child has an ADHD diagnosis and whether the child is female, from parent questionnaires and brain-connectivity scans, using traditional machine learning only. Every score here is 5-fold cross-validation on {{N_DEV}} development children; the {{N_HOLD}} held-out children stay locked until the model is frozen.</p>
+<p class="lede">We predict whether each child has an ADHD diagnosis and whether the child is female, from parent questionnaires and brain-connectivity scans, using traditional machine learning only. Every score here is 5-fold cross-validation on {{N_DEV}} development children; {{HOLD_LEDE}}.</p>
 <div class="figs">
 <div><b>{{FINAL_SCORE}}</b><span>cross-validated project score of the final model</span></div>
 <div><b>{{GAIN}}</b><span>over questionnaires + brain ({{PREV}}), better in {{WON}} of 5 folds</span></div>
@@ -120,7 +121,7 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <div class="row axis"><span class="lab"></span><span class="trk"><i class="reflab" style="left:{{REF_POS}}%">always positive</i>{{TICKS}}</span><span class="val"></span></div>
 {{DOT_ROWS}}
 </div>
-<p class="note">Kaggle's published private-leaderboard scores ({{LB}}) come from the competition's own test children, so they are not comparable with these numbers. A comparable figure will come from one late submission of the frozen model.</p>
+<p class="note">Kaggle's published private-leaderboard scores ({{LB}}) come from the competition's own test children, so they are not comparable with these numbers. {{KAGGLE_NOTE}}</p>
 </div>
 </section>
 
@@ -202,7 +203,7 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <div><dt>Environment</dt><dd>Python {{PYTHON}}; numpy / pandas / scikit-learn {{VERSIONS}}</dd></div>
 <div><dt>Randomness</dt><dd>one seed, 2025, for the split, folds and models; four fixed CPU threads</dd></div>
 <div><dt>Last run</dt><dd>{{RUN}}, {{MINUTES}} minutes on a laptop</dd></div>
-<div><dt>Repeat runs</dt><dd>two fresh runs on 29 Nov gave identical tables and submission.csv; three proof runs follow the freeze</dd></div>
+<div><dt>Repeat runs</dt><dd>{{REPEAT}}</dd></div>
 </dl>
 </div>
 </section>
