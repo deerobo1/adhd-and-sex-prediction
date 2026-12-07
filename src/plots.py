@@ -58,6 +58,14 @@ def _score_dots(ax, y, means, sds, colors, lo: float, hi: float, dot: float, lin
                 zorder=3)
 
 
+def _score_bars(ax, y, means, sds, colors, height: float, capsize: float, line: float) -> None:
+    """Horizontal bars from zero to each row's mean, with a ± 1 SD error bar over the folds. The axis starts at
+    zero so bar lengths compare honestly; the value labels carry the small differences."""
+    ax.barh(y, means, height=height, color=colors, zorder=2)
+    ax.errorbar(means, y, xerr=sds, fmt="none", ecolor=INK, elinewidth=line, capsize=capsize, capthick=line,
+                zorder=3)
+
+
 def _floor_line(ax, value: float, label: str | None, fontsize: float) -> None:
     """The always-positive score as a dashed reference line: a threshold, not a gridline."""
     ax.axvline(value, color=INK_2, linewidth=0.9, linestyle=(0, (4, 3)), zorder=1)
@@ -107,28 +115,26 @@ def slide_scores_chart(table_numeric: pd.DataFrame, labels: dict, highlight: str
                        width_in: float = 7.1, height_in: float = 2.75, fontsize: int = 18):
     """The score chart for slide 4: only the rows shown on the slide, with short labels, drawn at exactly the
     size it is placed at, so its text is 18 pt on the slide. `labels` maps Table 1 model names to the short
-    names. Dots and ± SD whiskers on an axis zoomed to where the rows differ; the dashed line is always-positive."""
+    names. Bars from zero with ± SD error bars; the dashed line is always-positive."""
     rows = table_numeric[table_numeric["model"].isin(labels)]
     models = rows["model"].tolist()
     names = [labels[m] + (" (final)" if m == highlight else "") for m in models]
     means, sds = rows["project_score_mean"].to_numpy(), rows["project_score_sd"].to_numpy()
     y = np.arange(len(names))[::-1]
-    lo, hi = _score_limits(means, sds, pad=0.04)
 
     with plt.rc_context({"font.size": fontsize}):
         fig, ax = plt.subplots(figsize=(width_in, height_in))
-        if FLOOR in models:  # the "Always positive" row sits on the line and names it
+        if FLOOR in models:
             _floor_line(ax, means[models.index(FLOOR)], None, fontsize)
-        _score_dots(ax, y, means, sds, [ACCENT if m == highlight else NEUTRAL for m in models], lo, hi,
-                    dot=10, line=2.5, fontsize=fontsize)
+        _score_bars(ax, y, means, sds, [ACCENT if m == highlight else NEUTRAL for m in models],
+                    height=0.62, capsize=4, line=1.6)
         if highlight in models:  # label only the model the slide is about
             i = models.index(highlight)
-            ax.text(means[i] + sds[i] + 0.004, y[i], f"{means[i]:.3f}", va="center", ha="left", color=INK,
-                    fontsize=fontsize)
+            ax.text(0.845, y[i], f"{means[i]:.3f}", va="center", ha="left", color=INK, fontsize=fontsize)
         ax.set_yticks(y, names)
         ax.set_ylim(-0.6, len(names) - 0.4)
-        ax.set_xlim(lo, hi)
-        ax.set_xticks(np.arange(np.ceil(lo / 0.05 - 1e-9) * 0.05, hi, 0.05))
+        ax.set_xlim(0, 1.03)
+        ax.set_xticks([0, 0.25, 0.5, 0.75])
         ax.xaxis.set_major_formatter(FormatStrFormatter("%.2f"))
         ax.set_xlabel("Score (mean ± SD)", color=INK_2, fontsize=fontsize)  # short, so it fits
         ax.set_ylabel("Model", color=INK_2, fontsize=fontsize)
@@ -140,28 +146,29 @@ def slide_scores_chart(table_numeric: pd.DataFrame, labels: dict, highlight: str
 
 
 def project_score_chart(table_numeric: pd.DataFrame, highlight: str, path: Path):
-    """Fig 1: the project score of every Table 1 row, in Table 1 order: a dot at the mean and a ± 1 SD whisker over
-    the folds, final model highlighted. The axis is zoomed to where the rows differ (a row below it is marked at
-    the edge with its value); the dashed line is always-positive, the floor any real model must beat."""
+    """Fig 1: a bar chart of the project score of every Table 1 row, in Table 1 order: each bar is the mean over
+    the folds, with a ± 1 SD error bar, and the final model is highlighted. Bars start at zero; each mean is
+    written at the end of its bar. The dashed line is always-positive, the floor any real model must beat."""
     models = table_numeric["model"].tolist()
     means = table_numeric["project_score_mean"].to_numpy()
     sds = table_numeric["project_score_sd"].to_numpy()
     y = np.arange(len(models))[::-1]  # first Table 1 row at the top
-    lo, hi = _score_limits(means, sds, pad=0.014)
 
     fig, ax = plt.subplots(figsize=(6.3, 0.85 + 0.155 * len(models)))  # drawn at its printed size: 8 pt text
     if FLOOR in models:
-        _floor_line(ax, means[models.index(FLOOR)], "always positive", 8)
-    _score_dots(ax, y, means, sds, [ACCENT if m == highlight else NEUTRAL for m in models], lo, hi,
-                dot=6, line=1.6, fontsize=8)
-    if highlight in models:  # label only the model the figure is about
-        i = models.index(highlight)
-        ax.text(means[i] + sds[i] + 0.003, y[i], f"{means[i]:.3f}", va="center", ha="left", color=INK, fontsize=8)
+        _floor_line(ax, means[models.index(FLOOR)], None, 8)
+        ax.text(means[models.index(FLOOR)], 1.0, f"always positive ({means[models.index(FLOOR)]:.3f}) ",
+                transform=ax.get_xaxis_transform(), va="bottom", ha="right", color=INK_2, fontsize=8)
+    _score_bars(ax, y, means, sds, [ACCENT if m == highlight else NEUTRAL for m in models],
+                height=0.7, capsize=1.8, line=0.8)
+    for yi, m, s, model in zip(y, means, sds, models):
+        ax.text(0.84, yi, f"{m:.3f}", va="center", ha="left", fontsize=7,  # one column, clear of the bars
+                color=INK if model == highlight else INK_2, fontweight="bold" if model == highlight else "normal")
     ax.set_yticks(y, [f"{m}  (final)" if m == highlight else m for m in models])
     ax.set_ylim(-0.6, len(models) - 0.4)
-    ax.set_xlim(lo, hi)
-    ax.set_xticks(np.arange(np.ceil(lo / 0.04 - 1e-9) * 0.04, hi, 0.04))
-    ax.xaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+    ax.set_xlim(0, 0.96)
+    ax.set_xticks(np.arange(0, 0.81, 0.2))
+    ax.xaxis.set_major_formatter(FormatStrFormatter("%.1f"))
     ax.set_xlabel("Project score: mean ± SD over the same 5 folds", color=INK_2, fontsize=8,
                   loc="right")  # the long row names leave the plot narrow: align the title to its right end
     ax.set_ylabel("Model (Table 1 row)", color=INK_2, fontsize=8)
