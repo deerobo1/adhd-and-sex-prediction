@@ -1,0 +1,1202 @@
+{
+  "source": "run_all.ipynb EDA cells 13-18; split and cleaning from src.data",
+  "cohorts": {
+    "labelled_train": 1213,
+    "development": 970,
+    "holdout": 243,
+    "competition_test": 304,
+    "metadata_features": 27,
+    "categorical_metadata": 8,
+    "quantitative_metadata": 18,
+    "regions": 200,
+    "connectivity_edges": 19900
+  },
+  "targets": {
+    "ADHD_Outcome": [
+      {
+        "label": "Other / no ADHD",
+        "count": 306,
+        "percent": 31.55
+      },
+      {
+        "label": "ADHD",
+        "count": 664,
+        "percent": 68.45
+      }
+    ],
+    "Sex_F": [
+      {
+        "label": "Male",
+        "count": 637,
+        "percent": 65.67
+      },
+      {
+        "label": "Female",
+        "count": 333,
+        "percent": 34.33
+      }
+    ]
+  },
+  "joint_targets": [
+    {
+      "label": "Male, no ADHD",
+      "count": 173,
+      "percent": 17.84
+    },
+    {
+      "label": "Female, no ADHD",
+      "count": 133,
+      "percent": 13.71
+    },
+    {
+      "label": "Male, ADHD",
+      "count": 464,
+      "percent": 47.84
+    },
+    {
+      "label": "Female, ADHD",
+      "count": 200,
+      "percent": 20.62
+    }
+  ],
+  "numeric_distributions": [
+    {
+      "label": "Age at scan",
+      "unit": "years",
+      "observed": 672,
+      "missing": 298,
+      "bins": [
+        {
+          "start": 5.36,
+          "end": 6.26,
+          "count": 7
+        },
+        {
+          "start": 6.26,
+          "end": 7.161,
+          "count": 28
+        },
+        {
+          "start": 7.161,
+          "end": 8.061,
+          "count": 77
+        },
+        {
+          "start": 8.061,
+          "end": 8.961,
+          "count": 71
+        },
+        {
+          "start": 8.961,
+          "end": 9.861,
+          "count": 76
+        },
+        {
+          "start": 9.861,
+          "end": 10.762,
+          "count": 74
+        },
+        {
+          "start": 10.762,
+          "end": 11.662,
+          "count": 64
+        },
+        {
+          "start": 11.662,
+          "end": 12.562,
+          "count": 60
+        },
+        {
+          "start": 12.562,
+          "end": 13.462,
+          "count": 43
+        },
+        {
+          "start": 13.462,
+          "end": 14.363,
+          "count": 45
+        },
+        {
+          "start": 14.363,
+          "end": 15.263,
+          "count": 42
+        },
+        {
+          "start": 15.263,
+          "end": 16.163,
+          "count": 24
+        },
+        {
+          "start": 16.163,
+          "end": 17.063,
+          "count": 23
+        },
+        {
+          "start": 17.063,
+          "end": 17.964,
+          "count": 23
+        },
+        {
+          "start": 17.964,
+          "end": 18.864,
+          "count": 5
+        },
+        {
+          "start": 18.864,
+          "end": 19.764,
+          "count": 2
+        },
+        {
+          "start": 19.764,
+          "end": 20.664,
+          "count": 3
+        },
+        {
+          "start": 20.664,
+          "end": 21.564,
+          "count": 5
+        }
+      ]
+    },
+    {
+      "label": "SDQ hyperactivity score",
+      "unit": "score",
+      "observed": 963,
+      "missing": 7,
+      "bins": [
+        {
+          "start": 0.0,
+          "end": 0.833,
+          "count": 39
+        },
+        {
+          "start": 0.833,
+          "end": 1.667,
+          "count": 58
+        },
+        {
+          "start": 1.667,
+          "end": 2.5,
+          "count": 65
+        },
+        {
+          "start": 2.5,
+          "end": 3.333,
+          "count": 71
+        },
+        {
+          "start": 3.333,
+          "end": 4.167,
+          "count": 120
+        },
+        {
+          "start": 4.167,
+          "end": 5.0,
+          "count": 0
+        },
+        {
+          "start": 5.0,
+          "end": 5.833,
+          "count": 135
+        },
+        {
+          "start": 5.833,
+          "end": 6.667,
+          "count": 113
+        },
+        {
+          "start": 6.667,
+          "end": 7.5,
+          "count": 100
+        },
+        {
+          "start": 7.5,
+          "end": 8.333,
+          "count": 85
+        },
+        {
+          "start": 8.333,
+          "end": 9.167,
+          "count": 95
+        },
+        {
+          "start": 9.167,
+          "end": 10.0,
+          "count": 82
+        }
+      ]
+    },
+    {
+      "label": "APQ corporal punishment score",
+      "unit": "score",
+      "observed": 960,
+      "missing": 10,
+      "bins": [
+        {
+          "start": 2.0,
+          "end": 2.833,
+          "count": 3
+        },
+        {
+          "start": 2.833,
+          "end": 3.667,
+          "count": 599
+        },
+        {
+          "start": 3.667,
+          "end": 4.5,
+          "count": 137
+        },
+        {
+          "start": 4.5,
+          "end": 5.333,
+          "count": 118
+        },
+        {
+          "start": 5.333,
+          "end": 6.167,
+          "count": 42
+        },
+        {
+          "start": 6.167,
+          "end": 7.0,
+          "count": 0
+        },
+        {
+          "start": 7.0,
+          "end": 7.833,
+          "count": 38
+        },
+        {
+          "start": 7.833,
+          "end": 8.667,
+          "count": 12
+        },
+        {
+          "start": 8.667,
+          "end": 9.5,
+          "count": 9
+        },
+        {
+          "start": 9.5,
+          "end": 10.333,
+          "count": 1
+        },
+        {
+          "start": 10.333,
+          "end": 11.167,
+          "count": 0
+        },
+        {
+          "start": 11.167,
+          "end": 12.0,
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "categorical_distributions": [
+    {
+      "field": "Basic_Demos_Study_Site",
+      "label": "Study site",
+      "categories": [
+        {
+          "label": "Staten Island",
+          "code": "1",
+          "count": 520,
+          "percent": 53.61
+        },
+        {
+          "label": "MRV",
+          "code": "2",
+          "count": 9,
+          "percent": 0.93
+        },
+        {
+          "label": "Midtown",
+          "code": "3",
+          "count": 345,
+          "percent": 35.57
+        },
+        {
+          "label": "Harlem",
+          "code": "4",
+          "count": 96,
+          "percent": 9.9
+        }
+      ]
+    },
+    {
+      "field": "PreInt_Demos_Fam_Child_Ethnicity",
+      "label": "Child ethnicity",
+      "categories": [
+        {
+          "label": "Not Hispanic or Latino",
+          "code": "0",
+          "count": 615,
+          "percent": 63.4
+        },
+        {
+          "label": "Hispanic or Latino",
+          "code": "1",
+          "count": 236,
+          "percent": 24.33
+        },
+        {
+          "label": "Decline to specify",
+          "code": "2",
+          "count": 63,
+          "percent": 6.49
+        },
+        {
+          "label": "Unknown",
+          "code": "3",
+          "count": 17,
+          "percent": 1.75
+        },
+        {
+          "label": "Missing",
+          "code": null,
+          "count": 39,
+          "percent": 4.02
+        }
+      ]
+    },
+    {
+      "field": "PreInt_Demos_Fam_Child_Race",
+      "label": "Child race",
+      "categories": [
+        {
+          "label": "White/Caucasian",
+          "code": "0",
+          "count": 455,
+          "percent": 46.91
+        },
+        {
+          "label": "Black/African American",
+          "code": "1",
+          "count": 143,
+          "percent": 14.74
+        },
+        {
+          "label": "Hispanic",
+          "code": "2",
+          "count": 101,
+          "percent": 10.41
+        },
+        {
+          "label": "Asian",
+          "code": "3",
+          "count": 25,
+          "percent": 2.58
+        },
+        {
+          "label": "Indian",
+          "code": "4",
+          "count": 9,
+          "percent": 0.93
+        },
+        {
+          "label": "Native Hawaiian/Other Pacific Islander",
+          "code": "7",
+          "count": 2,
+          "percent": 0.21
+        },
+        {
+          "label": "Two or more races",
+          "code": "8",
+          "count": 158,
+          "percent": 16.29
+        },
+        {
+          "label": "Other race",
+          "code": "9",
+          "count": 15,
+          "percent": 1.55
+        },
+        {
+          "label": "Unknown",
+          "code": "10",
+          "count": 9,
+          "percent": 0.93
+        },
+        {
+          "label": "Choose not to specify",
+          "code": "11",
+          "count": 6,
+          "percent": 0.62
+        },
+        {
+          "label": "Missing",
+          "code": null,
+          "count": 47,
+          "percent": 4.85
+        }
+      ]
+    },
+    {
+      "field": "MRI_Track_Scan_Location",
+      "label": "Scan location",
+      "categories": [
+        {
+          "label": "Staten Island",
+          "code": "1",
+          "count": 153,
+          "percent": 15.77
+        },
+        {
+          "label": "RUBIC",
+          "code": "2",
+          "count": 409,
+          "percent": 42.16
+        },
+        {
+          "label": "CBIC",
+          "code": "3",
+          "count": 376,
+          "percent": 38.76
+        },
+        {
+          "label": "CUNY",
+          "code": "4",
+          "count": 29,
+          "percent": 2.99
+        },
+        {
+          "label": "Missing",
+          "code": null,
+          "count": 3,
+          "percent": 0.31
+        }
+      ]
+    },
+    {
+      "field": "Barratt_Barratt_P1_Edu",
+      "label": "Parent 1 education",
+      "categories": [
+        {
+          "label": "Less than 7th grade",
+          "code": "3",
+          "count": 4,
+          "percent": 0.41
+        },
+        {
+          "label": "Junior high/Middle school (9th grade)",
+          "code": "6",
+          "count": 15,
+          "percent": 1.55
+        },
+        {
+          "label": "Partial high school (10th or 11th grade)",
+          "code": "9",
+          "count": 24,
+          "percent": 2.47
+        },
+        {
+          "label": "High school graduate",
+          "code": "12",
+          "count": 75,
+          "percent": 7.73
+        },
+        {
+          "label": "Partial college (at least one year)",
+          "code": "15",
+          "count": 131,
+          "percent": 13.51
+        },
+        {
+          "label": "College education",
+          "code": "18",
+          "count": 336,
+          "percent": 34.64
+        },
+        {
+          "label": "Graduate degree",
+          "code": "21",
+          "count": 372,
+          "percent": 38.35
+        },
+        {
+          "label": "Missing",
+          "code": null,
+          "count": 13,
+          "percent": 1.34
+        }
+      ]
+    },
+    {
+      "field": "Barratt_Barratt_P2_Edu",
+      "label": "Parent 2 education",
+      "categories": [
+        {
+          "label": "Less than 7th grade",
+          "code": "3",
+          "count": 5,
+          "percent": 0.52
+        },
+        {
+          "label": "Junior high/Middle school (9th grade)",
+          "code": "6",
+          "count": 13,
+          "percent": 1.34
+        },
+        {
+          "label": "Partial high school (10th or 11th grade)",
+          "code": "9",
+          "count": 34,
+          "percent": 3.51
+        },
+        {
+          "label": "High school graduate",
+          "code": "12",
+          "count": 133,
+          "percent": 13.71
+        },
+        {
+          "label": "Partial college (at least one year)",
+          "code": "15",
+          "count": 142,
+          "percent": 14.64
+        },
+        {
+          "label": "College education",
+          "code": "18",
+          "count": 242,
+          "percent": 24.95
+        },
+        {
+          "label": "Graduate degree",
+          "code": "21",
+          "count": 257,
+          "percent": 26.49
+        },
+        {
+          "label": "Missing",
+          "code": null,
+          "count": 144,
+          "percent": 14.85
+        }
+      ]
+    },
+    {
+      "field": "Barratt_Barratt_P1_Occ",
+      "label": "Parent 1 occupation",
+      "categories": [
+        {
+          "label": "Homemaker, stay at home parent.",
+          "code": "0",
+          "count": 235,
+          "percent": 24.23
+        },
+        {
+          "label": "Day laborer, janitor, house cleaner, farm worker, food counter sales, food preparation worker, busboy.",
+          "code": "5",
+          "count": 26,
+          "percent": 2.68
+        },
+        {
+          "label": "Garbage collector, short-order cook, cab driver, shoe sales, assembly line workers, masons, baggage porter.",
+          "code": "10",
+          "count": 6,
+          "percent": 0.62
+        },
+        {
+          "label": "Painter, skilled construction trade, sales clerk, truck driver, cook, sales counter or general office clerk.",
+          "code": "15",
+          "count": 27,
+          "percent": 2.78
+        },
+        {
+          "label": "Automobile mechanic, typist, locksmith, farmer, carpenter, receptionist, construction laborer, hairdresser.",
+          "code": "20",
+          "count": 25,
+          "percent": 2.58
+        },
+        {
+          "label": "Machinist, musician, bookkeeper, secretary, insurance sales, cabinet maker, personnel specialist, welder.",
+          "code": "25",
+          "count": 65,
+          "percent": 6.7
+        },
+        {
+          "label": "Supervisor, librarian, aircraft mechanic, artist and artisan, electrician, administrator, military enlisted personnel, buyer.",
+          "code": "30",
+          "count": 116,
+          "percent": 11.96
+        },
+        {
+          "label": "Nurse, skilled technician, medical technician, counselor, manager, police and fire personnel, financial manager, physical, occupational, speech therapist.",
+          "code": "35",
+          "count": 170,
+          "percent": 17.53
+        },
+        {
+          "label": "Mechanical, nuclear, and electrical engineer, educational administrator, veterinarian, military officer, elementary, high school and special education teacher.",
+          "code": "40",
+          "count": 120,
+          "percent": 12.37
+        },
+        {
+          "label": "Physician, attorney, professor, chemical and aerospace engineer, judge, CEO, senior manager, public official, psychologist, pharmacist, accountant.",
+          "code": "45",
+          "count": 155,
+          "percent": 15.98
+        },
+        {
+          "label": "Missing",
+          "code": null,
+          "count": 25,
+          "percent": 2.58
+        }
+      ]
+    },
+    {
+      "field": "Barratt_Barratt_P2_Occ",
+      "label": "Parent 2 occupation",
+      "categories": [
+        {
+          "label": "Homemaker, stay at home parent.",
+          "code": "0",
+          "count": 53,
+          "percent": 5.46
+        },
+        {
+          "label": "Day laborer, janitor, house cleaner, farm worker, food counter sales, food preparation worker, busboy.",
+          "code": "5",
+          "count": 30,
+          "percent": 3.09
+        },
+        {
+          "label": "Garbage collector, short-order cook, cab driver, shoe sales, assembly line workers, masons, baggage porter.",
+          "code": "10",
+          "count": 31,
+          "percent": 3.2
+        },
+        {
+          "label": "Painter, skilled construction trade, sales clerk, truck driver, cook, sales counter or general office clerk.",
+          "code": "15",
+          "count": 62,
+          "percent": 6.39
+        },
+        {
+          "label": "Automobile mechanic, typist, locksmith, farmer, carpenter, receptionist, construction laborer, hairdresser.",
+          "code": "20",
+          "count": 35,
+          "percent": 3.61
+        },
+        {
+          "label": "Machinist, musician, bookkeeper, secretary, insurance sales, cabinet maker, personnel specialist, welder.",
+          "code": "25",
+          "count": 19,
+          "percent": 1.96
+        },
+        {
+          "label": "Supervisor, librarian, aircraft mechanic, artist and artisan, electrician, administrator, military enlisted personnel, buyer.",
+          "code": "30",
+          "count": 121,
+          "percent": 12.47
+        },
+        {
+          "label": "Nurse, skilled technician, medical technician, counselor, manager, police and fire personnel, financial manager, physical, occupational, speech therapist.",
+          "code": "35",
+          "count": 157,
+          "percent": 16.19
+        },
+        {
+          "label": "Mechanical, nuclear, and electrical engineer, educational administrator, veterinarian, military officer, elementary, high school and special education teacher.",
+          "code": "40",
+          "count": 91,
+          "percent": 9.38
+        },
+        {
+          "label": "Physician, attorney, professor, chemical and aerospace engineer, judge, CEO, senior manager, public official, psychologist, pharmacist, accountant.",
+          "code": "45",
+          "count": 199,
+          "percent": 20.52
+        },
+        {
+          "label": "Missing",
+          "code": null,
+          "count": 172,
+          "percent": 17.73
+        }
+      ]
+    }
+  ],
+  "missingness": [
+    {
+      "field": "MRI_Track_Age_at_Scan",
+      "label": "Age at scan",
+      "count": 298,
+      "percent": 30.72
+    },
+    {
+      "field": "Barratt_Barratt_P2_Occ",
+      "label": "Parent 2 occupation",
+      "count": 172,
+      "percent": 17.73
+    },
+    {
+      "field": "Barratt_Barratt_P2_Edu",
+      "label": "Parent 2 education",
+      "count": 144,
+      "percent": 14.85
+    },
+    {
+      "field": "PreInt_Demos_Fam_Child_Race",
+      "label": "Child race",
+      "count": 47,
+      "percent": 4.85
+    },
+    {
+      "field": "PreInt_Demos_Fam_Child_Ethnicity",
+      "label": "Child ethnicity",
+      "count": 39,
+      "percent": 4.02
+    },
+    {
+      "field": "Barratt_Barratt_P1_Occ",
+      "label": "Parent 1 occupation",
+      "count": 25,
+      "percent": 2.58
+    },
+    {
+      "field": "ColorVision_CV_Score",
+      "label": "Color vision score",
+      "count": 18,
+      "percent": 1.86
+    },
+    {
+      "field": "Barratt_Barratt_P1_Edu",
+      "label": "Parent 1 education",
+      "count": 13,
+      "percent": 1.34
+    }
+  ],
+  "missingness_n": 970,
+  "numeric_imputation": "Median imputation with a missing-value indicator, then standardisation.",
+  "categorical_imputation": "Missing nominal values become their own code before one-hot encoding.",
+  "connectivity": {
+    "count": 19900,
+    "regions": 200,
+    "mean": 0.022578,
+    "min": -0.875396,
+    "max": 0.959023,
+    "missing": 0,
+    "histogram": {
+      "label": "Connectivity values",
+      "unit": "Pearson r",
+      "observed": 19303000,
+      "missing": 0,
+      "bins": [
+        {
+          "start": -0.875,
+          "end": -0.837,
+          "count": 12
+        },
+        {
+          "start": -0.837,
+          "end": -0.799,
+          "count": 47
+        },
+        {
+          "start": -0.799,
+          "end": -0.761,
+          "count": 199
+        },
+        {
+          "start": -0.761,
+          "end": -0.723,
+          "count": 629
+        },
+        {
+          "start": -0.723,
+          "end": -0.684,
+          "count": 1979
+        },
+        {
+          "start": -0.684,
+          "end": -0.646,
+          "count": 5172
+        },
+        {
+          "start": -0.646,
+          "end": -0.608,
+          "count": 11982
+        },
+        {
+          "start": -0.608,
+          "end": -0.57,
+          "count": 24357
+        },
+        {
+          "start": -0.57,
+          "end": -0.531,
+          "count": 45746
+        },
+        {
+          "start": -0.531,
+          "end": -0.493,
+          "count": 80092
+        },
+        {
+          "start": -0.493,
+          "end": -0.455,
+          "count": 129528
+        },
+        {
+          "start": -0.455,
+          "end": -0.417,
+          "count": 196736
+        },
+        {
+          "start": -0.417,
+          "end": -0.379,
+          "count": 282007
+        },
+        {
+          "start": -0.379,
+          "end": -0.34,
+          "count": 385835
+        },
+        {
+          "start": -0.34,
+          "end": -0.302,
+          "count": 506439
+        },
+        {
+          "start": -0.302,
+          "end": -0.264,
+          "count": 635658
+        },
+        {
+          "start": -0.264,
+          "end": -0.226,
+          "count": 769237
+        },
+        {
+          "start": -0.226,
+          "end": -0.187,
+          "count": 899521
+        },
+        {
+          "start": -0.187,
+          "end": -0.149,
+          "count": 1014172
+        },
+        {
+          "start": -0.149,
+          "end": -0.111,
+          "count": 1108652
+        },
+        {
+          "start": -0.111,
+          "end": -0.073,
+          "count": 1175013
+        },
+        {
+          "start": -0.073,
+          "end": -0.035,
+          "count": 1204997
+        },
+        {
+          "start": -0.035,
+          "end": 0.004,
+          "count": 1206160
+        },
+        {
+          "start": 0.004,
+          "end": 0.042,
+          "count": 1172373
+        },
+        {
+          "start": 0.042,
+          "end": 0.08,
+          "count": 1111398
+        },
+        {
+          "start": 0.08,
+          "end": 0.118,
+          "count": 1030410
+        },
+        {
+          "start": 0.118,
+          "end": 0.156,
+          "count": 939220
+        },
+        {
+          "start": 0.156,
+          "end": 0.195,
+          "count": 839275
+        },
+        {
+          "start": 0.195,
+          "end": 0.233,
+          "count": 738070
+        },
+        {
+          "start": 0.233,
+          "end": 0.271,
+          "count": 643864
+        },
+        {
+          "start": 0.271,
+          "end": 0.309,
+          "count": 555529
+        },
+        {
+          "start": 0.309,
+          "end": 0.348,
+          "count": 477005
+        },
+        {
+          "start": 0.348,
+          "end": 0.386,
+          "count": 406433
+        },
+        {
+          "start": 0.386,
+          "end": 0.424,
+          "count": 342458
+        },
+        {
+          "start": 0.424,
+          "end": 0.462,
+          "count": 289319
+        },
+        {
+          "start": 0.462,
+          "end": 0.5,
+          "count": 242799
+        },
+        {
+          "start": 0.5,
+          "end": 0.539,
+          "count": 201000
+        },
+        {
+          "start": 0.539,
+          "end": 0.577,
+          "count": 164650
+        },
+        {
+          "start": 0.577,
+          "end": 0.615,
+          "count": 132540
+        },
+        {
+          "start": 0.615,
+          "end": 0.653,
+          "count": 104342
+        },
+        {
+          "start": 0.653,
+          "end": 0.692,
+          "count": 79796
+        },
+        {
+          "start": 0.692,
+          "end": 0.73,
+          "count": 58346
+        },
+        {
+          "start": 0.73,
+          "end": 0.768,
+          "count": 40258
+        },
+        {
+          "start": 0.768,
+          "end": 0.806,
+          "count": 26046
+        },
+        {
+          "start": 0.806,
+          "end": 0.844,
+          "count": 14695
+        },
+        {
+          "start": 0.844,
+          "end": 0.883,
+          "count": 6559
+        },
+        {
+          "start": 0.883,
+          "end": 0.921,
+          "count": 2133
+        },
+        {
+          "start": 0.921,
+          "end": 0.959,
+          "count": 312
+        }
+      ]
+    },
+    "associations": {
+      "ADHD": {
+        "uncorrected": 1368,
+        "fdr": 0,
+        "max_abs_r": 0.138761
+      },
+      "Sex (female)": {
+        "uncorrected": 2705,
+        "fdr": 118,
+        "max_abs_r": 0.160856
+      }
+    }
+  },
+  "shift": {
+    "year": {
+      "label": "Enrolment year",
+      "categories": [
+        {
+          "label": "2015",
+          "development": 32,
+          "development_percent": 3.3,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "2016",
+          "development": 158,
+          "development_percent": 16.29,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "2017",
+          "development": 203,
+          "development_percent": 20.93,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "2018",
+          "development": 321,
+          "development_percent": 33.09,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "2019",
+          "development": 251,
+          "development_percent": 25.88,
+          "test": 1,
+          "test_percent": 0.33
+        },
+        {
+          "label": "2020",
+          "development": 5,
+          "development_percent": 0.52,
+          "test": 2,
+          "test_percent": 0.66
+        },
+        {
+          "label": "2021",
+          "development": 0,
+          "development_percent": 0.0,
+          "test": 1,
+          "test_percent": 0.33
+        },
+        {
+          "label": "2022",
+          "development": 0,
+          "development_percent": 0.0,
+          "test": 232,
+          "test_percent": 76.32
+        },
+        {
+          "label": "2023",
+          "development": 0,
+          "development_percent": 0.0,
+          "test": 68,
+          "test_percent": 22.37
+        }
+      ],
+      "development_mean": 2017.635,
+      "test_mean": 2022.197,
+      "smd": 5.182
+    },
+    "study_site": {
+      "label": "Study site",
+      "largest_share_change_percentage_points": 89.1,
+      "categories": [
+        {
+          "label": "Staten Island",
+          "development": 520,
+          "development_percent": 53.61,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "MRV",
+          "development": 9,
+          "development_percent": 0.93,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "Midtown",
+          "development": 345,
+          "development_percent": 35.57,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "Harlem",
+          "development": 96,
+          "development_percent": 9.9,
+          "test": 301,
+          "test_percent": 99.01
+        },
+        {
+          "label": "SI RUMC",
+          "development": 0,
+          "development_percent": 0.0,
+          "test": 3,
+          "test_percent": 0.99
+        }
+      ]
+    },
+    "scan_location": {
+      "label": "Scan location",
+      "largest_share_change_percentage_points": 60.8,
+      "categories": [
+        {
+          "label": "Staten Island",
+          "development": 153,
+          "development_percent": 15.77,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "RUBIC",
+          "development": 409,
+          "development_percent": 42.16,
+          "test": 0,
+          "test_percent": 0.0
+        },
+        {
+          "label": "CBIC",
+          "development": 376,
+          "development_percent": 38.76,
+          "test": 110,
+          "test_percent": 36.18
+        },
+        {
+          "label": "CUNY",
+          "development": 29,
+          "development_percent": 2.99,
+          "test": 194,
+          "test_percent": 63.82
+        },
+        {
+          "label": "Missing",
+          "development": 3,
+          "development_percent": 0.31,
+          "test": 0,
+          "test_percent": 0.0
+        }
+      ]
+    }
+  }
+}
