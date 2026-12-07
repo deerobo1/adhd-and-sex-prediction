@@ -34,8 +34,8 @@ N_FOLDS = 5               # same folds for every row of Table 1
 N_INNER_FOLDS = 5         # CV inside each training fold, for thresholds a row tunes
 
 # The held-out children stay locked until the final configuration is frozen
-# (planned for Tue 1 Dec). Only then is this switched to True, and the
-# notebook scores the holdout exactly once with the frozen model.
+# (Sun 6 Dec 2026). Only then is this switched to True, and the notebook
+# scores the holdout exactly once with the frozen model.
 SCORE_HOLDOUT = True
 
 # ---------------------------------------------------------------------------
