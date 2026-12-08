@@ -273,6 +273,32 @@ def histogram_chart(histogram):
     return "".join(out)
 
 
+def metadata_association_rows(rows):
+    items = []
+    for row in rows:
+        strength = row["strength"] or 0
+        width = max(0.0, min(100.0, float(strength) * 100))
+        value = row["value"]
+        if value is None:
+            association = f'{row["metric"]} unavailable'
+        elif row["metric"] == "r":
+            association = f'r = {value:+.3f}'
+        else:
+            association = f'V = {value:.3f}'
+        p_value = row["p_value"]
+        p_text = ("p unavailable" if p_value is None else
+                  "p < 0.001" if p_value < 0.001 else f"p = {p_value:.3f}")
+        items.append(
+            '<div class="eda-association-row" role="listitem">'
+            f'<div class="eda-association-meta"><span>{esc(row["label"])}</span>'
+            f'<b>{association}</b></div>'
+            f'<div class="eda-association-track" aria-hidden="true">'
+            f'<span style="width:{width:.2f}%"></span></div>'
+            f'<small>{esc(p_text)} · n = {int(row["n"]):,}</small></div>'
+        )
+    return '<div class="eda-association-list" role="list">' + "".join(items) + "</div>"
+
+
 def eda_section():
     cohorts = EDA["cohorts"]
     metric_cards = [
@@ -358,6 +384,21 @@ def eda_section():
         for target, result in connectome["associations"].items()
     )
 
+    def metadata_association_card(target, title):
+        rows = EDA["metadata_associations"][target]
+        return (
+            f'<article class="eda-card"><h3>{esc(title)}</h3>'
+            '<p class="eda-description">Top 5 metadata associations, ranked by strength.</p>'
+            f'{metadata_association_rows(rows[:5])}'
+            f'<details class="eda-association-details"><summary>View all {len(rows)} metadata features</summary>'
+            f'{metadata_association_rows(rows)}</details></article>'
+        )
+
+    metadata_association_cards = "".join([
+        metadata_association_card("ADHD_Outcome", "ADHD outcome"),
+        metadata_association_card("Sex_F", "Gender (Sex_F)"),
+    ])
+
     shift = EDA["shift"]
     year = shift["year"]
     site = shift["study_site"]
@@ -375,6 +416,9 @@ def eda_section():
 <div class="eda-grid">{numeric_cards}</div>
 <details class="eda-details"><summary>Explore categorical metadata distributions</summary>
 <div class="eda-grid">{categories}</div></details>
+<h3 class="eda-section-title">Metadata associations with targets</h3>
+<p class="note">Numeric features use point-biserial r (signed); categorical features use Cramér's V (unsigned). Bars show association strength, not model importance or causation. The two metrics are not directly comparable; p-values are unadjusted. Results use the development split only.</p>
+<div class="eda-grid">{metadata_association_cards}</div>
 <h3 class="eda-section-title">Missing values</h3>
 <div class="eda-grid">
 {chart_card(

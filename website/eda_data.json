@@ -37,6 +37,498 @@
       }
     ]
   },
+  "metadata_associations": {
+    "ADHD_Outcome": [
+      {
+        "feature": "SDQ_SDQ_Hyperactivity",
+        "label": "SDQ SDQ Hyperactivity",
+        "metric": "r",
+        "value": 0.553556,
+        "strength": 0.553556,
+        "p_value": 2.0504160600499594e-78,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Externalizing",
+        "label": "SDQ SDQ Externalizing",
+        "metric": "r",
+        "value": 0.504629,
+        "strength": 0.504629,
+        "p_value": 2.372366713465207e-63,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Difficulties_Total",
+        "label": "SDQ SDQ Difficulties Total",
+        "metric": "r",
+        "value": 0.448551,
+        "strength": 0.448551,
+        "p_value": 7.56738345226394e-49,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Generating_Impact",
+        "label": "SDQ SDQ Generating Impact",
+        "metric": "r",
+        "value": 0.389284,
+        "strength": 0.389284,
+        "p_value": 3.345711848813245e-36,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Conduct_Problems",
+        "label": "SDQ SDQ Conduct Problems",
+        "metric": "r",
+        "value": 0.2672,
+        "strength": 0.2672,
+        "p_value": 3.315443152966977e-17,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Internalizing",
+        "label": "SDQ SDQ Internalizing",
+        "metric": "r",
+        "value": 0.235642,
+        "strength": 0.235642,
+        "p_value": 1.2863407943189282e-13,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Prosocial",
+        "label": "SDQ SDQ Prosocial",
+        "metric": "r",
+        "value": -0.200754,
+        "strength": 0.200754,
+        "p_value": 3.2604350129483133e-10,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Peer_Problems",
+        "label": "SDQ SDQ Peer Problems",
+        "metric": "r",
+        "value": 0.197553,
+        "strength": 0.197553,
+        "p_value": 6.266652266939328e-10,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Emotional_Problems",
+        "label": "SDQ SDQ Emotional Problems",
+        "metric": "r",
+        "value": 0.188444,
+        "strength": 0.188444,
+        "p_value": 3.790026975878801e-09,
+        "n": 963
+      },
+      {
+        "feature": "MRI_Track_Scan_Location",
+        "label": "MRI Track Scan Location",
+        "metric": "V",
+        "value": 0.166994,
+        "strength": 0.166994,
+        "p_value": 5.98298771186245e-06,
+        "n": 967
+      },
+      {
+        "feature": "Basic_Demos_Enroll_Year",
+        "label": "Basic Demos Enroll Year",
+        "metric": "r",
+        "value": 0.154114,
+        "strength": 0.154114,
+        "p_value": 1.4176027592587723e-06,
+        "n": 970
+      },
+      {
+        "feature": "APQ_P_APQ_P_OPD",
+        "label": "APQ P APQ P OPD",
+        "metric": "r",
+        "value": 0.146488,
+        "strength": 0.146488,
+        "p_value": 5.177446586678978e-06,
+        "n": 960
+      },
+      {
+        "feature": "APQ_P_APQ_P_ID",
+        "label": "APQ P APQ P ID",
+        "metric": "r",
+        "value": 0.119688,
+        "strength": 0.119688,
+        "p_value": 0.00020164821852086673,
+        "n": 960
+      },
+      {
+        "feature": "PreInt_Demos_Fam_Child_Race",
+        "label": "PreInt Demos Fam Child Race",
+        "metric": "V",
+        "value": 0.11872,
+        "strength": 0.11872,
+        "p_value": 0.1621930510531369,
+        "n": 923
+      },
+      {
+        "feature": "APQ_P_APQ_P_INV",
+        "label": "APQ P APQ P INV",
+        "metric": "r",
+        "value": -0.11587,
+        "strength": 0.11587,
+        "p_value": 0.0003212384279373961,
+        "n": 960
+      },
+      {
+        "feature": "Basic_Demos_Study_Site",
+        "label": "Basic Demos Study Site",
+        "metric": "V",
+        "value": 0.103239,
+        "strength": 0.103239,
+        "p_value": 0.01589705380424985,
+        "n": 970
+      },
+      {
+        "feature": "Barratt_Barratt_P1_Occ",
+        "label": "Barratt Barratt P1 Occ",
+        "metric": "V",
+        "value": 0.093115,
+        "strength": 0.093115,
+        "p_value": 0.5147619649875537,
+        "n": 945
+      },
+      {
+        "feature": "APQ_P_APQ_P_CP",
+        "label": "APQ P APQ P CP",
+        "metric": "r",
+        "value": 0.073283,
+        "strength": 0.073283,
+        "p_value": 0.02316609276577239,
+        "n": 960
+      },
+      {
+        "feature": "Barratt_Barratt_P2_Occ",
+        "label": "Barratt Barratt P2 Occ",
+        "metric": "V",
+        "value": 0.063043,
+        "strength": 0.063043,
+        "p_value": 0.9571018654962702,
+        "n": 798
+      },
+      {
+        "feature": "Barratt_Barratt_P1_Edu",
+        "label": "Barratt Barratt P1 Edu",
+        "metric": "V",
+        "value": 0.060004,
+        "strength": 0.060004,
+        "p_value": 0.7511888172056825,
+        "n": 957
+      },
+      {
+        "feature": "Barratt_Barratt_P2_Edu",
+        "label": "Barratt Barratt P2 Edu",
+        "metric": "V",
+        "value": 0.050161,
+        "strength": 0.050161,
+        "p_value": 0.9123569129623842,
+        "n": 826
+      },
+      {
+        "feature": "ColorVision_CV_Score",
+        "label": "ColorVision CV Score",
+        "metric": "r",
+        "value": -0.028459,
+        "strength": 0.028459,
+        "p_value": 0.3804250231202145,
+        "n": 952
+      },
+      {
+        "feature": "EHQ_EHQ_Total",
+        "label": "EHQ EHQ Total",
+        "metric": "r",
+        "value": 0.025989,
+        "strength": 0.025989,
+        "p_value": 0.42047478696983925,
+        "n": 963
+      },
+      {
+        "feature": "PreInt_Demos_Fam_Child_Ethnicity",
+        "label": "PreInt Demos Fam Child Ethnicity",
+        "metric": "V",
+        "value": 0.0255,
+        "strength": 0.0255,
+        "p_value": 0.8951984685113628,
+        "n": 931
+      },
+      {
+        "feature": "APQ_P_APQ_P_PP",
+        "label": "APQ P APQ P PP",
+        "metric": "r",
+        "value": -0.016207,
+        "strength": 0.016207,
+        "p_value": 0.6160057592106765,
+        "n": 960
+      },
+      {
+        "feature": "APQ_P_APQ_P_PM",
+        "label": "APQ P APQ P PM",
+        "metric": "r",
+        "value": 0.014475,
+        "strength": 0.014475,
+        "p_value": 0.6541973323250865,
+        "n": 960
+      },
+      {
+        "feature": "MRI_Track_Age_at_Scan",
+        "label": "MRI Track Age at Scan",
+        "metric": "r",
+        "value": -0.007576,
+        "strength": 0.007576,
+        "p_value": 0.8445885472413093,
+        "n": 672
+      }
+    ],
+    "Sex_F": [
+      {
+        "feature": "SDQ_SDQ_Hyperactivity",
+        "label": "SDQ SDQ Hyperactivity",
+        "metric": "r",
+        "value": -0.146603,
+        "strength": 0.146603,
+        "p_value": 4.918896339693078e-06,
+        "n": 963
+      },
+      {
+        "feature": "Barratt_Barratt_P1_Edu",
+        "label": "Barratt Barratt P1 Edu",
+        "metric": "V",
+        "value": 0.125926,
+        "strength": 0.125926,
+        "p_value": 0.018934782350422265,
+        "n": 957
+      },
+      {
+        "feature": "SDQ_SDQ_Externalizing",
+        "label": "SDQ SDQ Externalizing",
+        "metric": "r",
+        "value": -0.120572,
+        "strength": 0.120572,
+        "p_value": 0.00017652150852210841,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Prosocial",
+        "label": "SDQ SDQ Prosocial",
+        "metric": "r",
+        "value": 0.115639,
+        "strength": 0.115639,
+        "p_value": 0.00032321449177716814,
+        "n": 963
+      },
+      {
+        "feature": "Barratt_Barratt_P2_Edu",
+        "label": "Barratt Barratt P2 Edu",
+        "metric": "V",
+        "value": 0.107014,
+        "strength": 0.107014,
+        "p_value": 0.1493419834090678,
+        "n": 826
+      },
+      {
+        "feature": "ColorVision_CV_Score",
+        "label": "ColorVision CV Score",
+        "metric": "r",
+        "value": 0.10547,
+        "strength": 0.10547,
+        "p_value": 0.0011179213300428203,
+        "n": 952
+      },
+      {
+        "feature": "PreInt_Demos_Fam_Child_Race",
+        "label": "PreInt Demos Fam Child Race",
+        "metric": "V",
+        "value": 0.103942,
+        "strength": 0.103942,
+        "p_value": 0.35276040503857226,
+        "n": 923
+      },
+      {
+        "feature": "Barratt_Barratt_P2_Occ",
+        "label": "Barratt Barratt P2 Occ",
+        "metric": "V",
+        "value": 0.103526,
+        "strength": 0.103526,
+        "p_value": 0.4795518349134734,
+        "n": 798
+      },
+      {
+        "feature": "SDQ_SDQ_Emotional_Problems",
+        "label": "SDQ SDQ Emotional Problems",
+        "metric": "r",
+        "value": 0.101795,
+        "strength": 0.101795,
+        "p_value": 0.0015613546140114713,
+        "n": 963
+      },
+      {
+        "feature": "MRI_Track_Scan_Location",
+        "label": "MRI Track Scan Location",
+        "metric": "V",
+        "value": 0.08602,
+        "strength": 0.08602,
+        "p_value": 0.0671106565738489,
+        "n": 967
+      },
+      {
+        "feature": "APQ_P_APQ_P_PP",
+        "label": "APQ P APQ P PP",
+        "metric": "r",
+        "value": -0.084337,
+        "strength": 0.084337,
+        "p_value": 0.008939776381433371,
+        "n": 960
+      },
+      {
+        "feature": "Barratt_Barratt_P1_Occ",
+        "label": "Barratt Barratt P1 Occ",
+        "metric": "V",
+        "value": 0.074878,
+        "strength": 0.074878,
+        "p_value": 0.8075606150177573,
+        "n": 945
+      },
+      {
+        "feature": "APQ_P_APQ_P_OPD",
+        "label": "APQ P APQ P OPD",
+        "metric": "r",
+        "value": -0.073969,
+        "strength": 0.073969,
+        "p_value": 0.021905406447212027,
+        "n": 960
+      },
+      {
+        "feature": "APQ_P_APQ_P_CP",
+        "label": "APQ P APQ P CP",
+        "metric": "r",
+        "value": -0.068586,
+        "strength": 0.068586,
+        "p_value": 0.03360341617969124,
+        "n": 960
+      },
+      {
+        "feature": "Basic_Demos_Enroll_Year",
+        "label": "Basic Demos Enroll Year",
+        "metric": "r",
+        "value": -0.063645,
+        "strength": 0.063645,
+        "p_value": 0.04751605612782046,
+        "n": 970
+      },
+      {
+        "feature": "SDQ_SDQ_Internalizing",
+        "label": "SDQ SDQ Internalizing",
+        "metric": "r",
+        "value": 0.061221,
+        "strength": 0.061221,
+        "p_value": 0.057544439618948395,
+        "n": 963
+      },
+      {
+        "feature": "APQ_P_APQ_P_INV",
+        "label": "APQ P APQ P INV",
+        "metric": "r",
+        "value": -0.059305,
+        "strength": 0.059305,
+        "p_value": 0.066251269698045,
+        "n": 960
+      },
+      {
+        "feature": "Basic_Demos_Study_Site",
+        "label": "Basic Demos Study Site",
+        "metric": "V",
+        "value": 0.057152,
+        "strength": 0.057152,
+        "p_value": 0.36638053811167165,
+        "n": 970
+      },
+      {
+        "feature": "SDQ_SDQ_Conduct_Problems",
+        "label": "SDQ SDQ Conduct Problems",
+        "metric": "r",
+        "value": -0.044466,
+        "strength": 0.044466,
+        "p_value": 0.1679659541946581,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Difficulties_Total",
+        "label": "SDQ SDQ Difficulties Total",
+        "metric": "r",
+        "value": -0.044359,
+        "strength": 0.044359,
+        "p_value": 0.16899601626940486,
+        "n": 963
+      },
+      {
+        "feature": "MRI_Track_Age_at_Scan",
+        "label": "MRI Track Age at Scan",
+        "metric": "r",
+        "value": -0.042471,
+        "strength": 0.042471,
+        "p_value": 0.271586307335542,
+        "n": 672
+      },
+      {
+        "feature": "PreInt_Demos_Fam_Child_Ethnicity",
+        "label": "PreInt Demos Fam Child Ethnicity",
+        "metric": "V",
+        "value": 0.035059,
+        "strength": 0.035059,
+        "p_value": 0.7663812839810942,
+        "n": 931
+      },
+      {
+        "feature": "APQ_P_APQ_P_ID",
+        "label": "APQ P APQ P ID",
+        "metric": "r",
+        "value": -0.029872,
+        "strength": 0.029872,
+        "p_value": 0.3551964260243451,
+        "n": 960
+      },
+      {
+        "feature": "APQ_P_APQ_P_PM",
+        "label": "APQ P APQ P PM",
+        "metric": "r",
+        "value": -0.028555,
+        "strength": 0.028555,
+        "p_value": 0.3768237520610076,
+        "n": 960
+      },
+      {
+        "feature": "EHQ_EHQ_Total",
+        "label": "EHQ EHQ Total",
+        "metric": "r",
+        "value": -0.027414,
+        "strength": 0.027414,
+        "p_value": 0.3954440273915618,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Generating_Impact",
+        "label": "SDQ SDQ Generating Impact",
+        "metric": "r",
+        "value": -0.007129,
+        "strength": 0.007129,
+        "p_value": 0.8251294364955843,
+        "n": 963
+      },
+      {
+        "feature": "SDQ_SDQ_Peer_Problems",
+        "label": "SDQ SDQ Peer Problems",
+        "metric": "r",
+        "value": -0.002174,
+        "strength": 0.002174,
+        "p_value": 0.946288224458528,
+        "n": 963
+      }
+    ]
+  },
   "joint_targets": [
     {
       "label": "Male, no ADHD",

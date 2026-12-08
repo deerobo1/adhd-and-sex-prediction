@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import chi2_contingency, pointbiserialr
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
@@ -110,6 +111,68 @@ def saved_connectivity_associations() -> dict:
             "fdr": int(match.group(2)),
             "max_abs_r": float(match.group(3)),
         }
+    return result
+
+
+def metadata_target_associations(dev: pd.DataFrame) -> dict:
+    """Return aggregate metadata associations with each binary target."""
+    result = {}
+    numeric_features = data.META_QUANTITATIVE + [data.ENROLL_YEAR]
+
+    for target in data.TARGETS:
+        rows = []
+        for feature in numeric_features:
+            valid = dev[[feature, target]].dropna()
+            if valid[feature].nunique() < 2:
+                value, p_value = None, None
+            else:
+                value, p_value = pointbiserialr(valid[target], valid[feature])
+                value, p_value = float(value), float(p_value)
+            rows.append({
+                "feature": feature,
+                "label": feature.replace("_", " "),
+                "metric": "r",
+                "value": round(value, 6) if value is not None else None,
+                "strength": round(abs(value), 6) if value is not None else None,
+                "p_value": p_value,
+                "n": int(len(valid)),
+            })
+
+        for feature in data.META_CATEGORICAL:
+            valid = dev[[feature, target]].dropna()
+            table = pd.crosstab(valid[feature], valid[target])
+            if table.size == 0:
+                value, p_value = None, None
+            else:
+                chi2, p_value, _, _ = chi2_contingency(table)
+                n = int(table.to_numpy().sum())
+                rows_count, columns_count = table.shape
+                if n == 0 or min(rows_count - 1, columns_count - 1) == 0:
+                    value, p_value = None, None
+                else:
+                    value = float(np.sqrt(
+                        chi2 / (n * min(rows_count - 1, columns_count - 1))
+                    ))
+                    p_value = float(p_value)
+            rows.append({
+                "feature": feature,
+                "label": feature.replace("_", " "),
+                "metric": "V",
+                "value": round(value, 6) if value is not None else None,
+                "strength": round(value, 6) if value is not None else None,
+                "p_value": p_value,
+                "n": int(len(valid)),
+            })
+
+        rows.sort(
+            key=lambda row: row["strength"] if row["strength"] is not None else -1,
+            reverse=True,
+        )
+        expected_features = len(numeric_features) + len(data.META_CATEGORICAL)
+        if len(rows) != expected_features:
+            raise ValueError(f"Expected {expected_features} metadata associations for {target}")
+        result[target] = rows
+
     return result
 
 
@@ -298,6 +361,7 @@ def main() -> None:
             "connectivity_edges": len(edge_columns),
         },
         "targets": targets,
+        "metadata_associations": metadata_target_associations(dev),
         "joint_targets": joint,
         "numeric_distributions": numeric_distributions,
         "categorical_distributions": category_distributions,

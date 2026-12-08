@@ -4,7 +4,7 @@ A one-page summary of the EDA, method and results. Result metrics are read from 
 
 - **View:** open `index.html` in a browser.
 - **Change the text or layout:** edit `template.html`. Slots such as `{{FINAL_SCORE}}` are filled in by the build script.
-- **Refresh EDA aggregates** after changing the competition data or the notebook's EDA: `python website/build_eda_data.py` from the repository folder. This uses `src.data` cleaning and split rules, and exports aggregate distributions only.
+- **Refresh EDA aggregates** after changing the competition data or the notebook's EDA: `python website/build_eda_data.py` from the repository folder. This uses `src.data` cleaning and split rules, and exports aggregate distributions and metadata-to-target associations without participant IDs.
 - **Change what is filled in:** edit `build_site.py`. `FINAL`, `PREVIOUS` and `AVERAGE_SEX` name the Table 1 rows the page is about.
 - **Rebuild** after refreshing EDA data or editing either website source file: `python website/build_site.py` from the repository folder (the page builder uses the Python standard library only). Commit the new `index.html` and `eda_data.json` with your change.
 
