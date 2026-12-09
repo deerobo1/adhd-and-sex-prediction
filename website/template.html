@@ -93,15 +93,72 @@ table.t2{width:auto;min-width:min(100%,24em)}
 .facts dd{margin:0;font-weight:700}
 footer.band{background:var(--panel);font-size:15px;color:var(--muted)}
 footer ul{margin:6px 0 12px;padding-left:1.1em}
+.eda-section-title{margin:30px 0 12px}
+.eda-caveat{margin-top:12px!important;font-size:15px}
+.eda-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px}
+.eda-metric,.eda-card{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:14px}
+.eda-metric b{display:block;color:var(--accent);font-size:clamp(23px,2.5vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+.eda-metric span,.eda-metric small{display:block}
+.eda-metric span{font-weight:700;margin-top:6px}
+.eda-metric small,.eda-description,.eda-insight{color:var(--muted);font-size:15px;line-height:1.4}
+.eda-metric small{margin-top:3px}
+.eda-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(19em,1fr));gap:16px}
+.eda-card{transition:border-color .16s ease,transform .16s ease}
+.eda-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.eda-card h3{margin-bottom:3px}
+.eda-description{margin:0 0 10px}
+.eda-insight{margin:10px 0 0}
+.eda-svg{display:block;width:100%;height:auto;overflow:visible}
+.eda-gridline{stroke:var(--rule);stroke-width:1}
+.eda-track{fill:var(--rule)}
+.eda-bar{fill:var(--accent);transition:opacity .15s ease}
+.eda-bar.alt{fill:var(--mark)}
+.eda-mark:hover .eda-bar,.eda-mark:focus .eda-bar{opacity:.72}
+.eda-mark:focus{outline:none}
+.eda-mark:focus .eda-track{stroke:var(--accent);stroke-width:1.5}
+.eda-axis,.eda-label,.eda-value{font-family:inherit;font-size:14px;fill:var(--muted)}
+.eda-label{fill:var(--ink)}
+.eda-value{font-size:13px;font-variant-numeric:tabular-nums}
+.eda-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted);margin:0 0 4px}
+.eda-legend span{display:inline-flex;align-items:center;gap:6px}
+.eda-legend i{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.eda-legend i.alt{background:var(--mark)}
+.eda-list{padding-left:1.2em;margin:10px 0}
+.eda-list li{margin:7px 0}
+.eda-associations{display:grid;gap:10px}
+.eda-association{border-top:1px solid var(--rule);padding-top:8px}
+.eda-association h4{margin:0 0 4px}
+.eda-association b{font-size:25px;color:var(--accent);font-variant-numeric:tabular-nums}
+.eda-association span,.eda-association small{display:block;color:var(--muted)}
+.eda-association small{font-size:14px;margin-top:2px}
+.eda-association-list{display:grid;gap:12px}
+.eda-association-row{display:grid;gap:3px}
+.eda-association-meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.eda-association-meta span{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.eda-association-meta b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eda-association-track{height:7px;background:var(--rule);border-radius:5px;overflow:hidden}
+.eda-association-track span{display:block;height:100%;background:var(--accent);border-radius:5px}
+.eda-association-row small{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.eda-association-details{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px}
+.eda-association-details summary{cursor:pointer;font-weight:700}
+.eda-association-details summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.eda-association-details[open] summary{margin-bottom:14px}
+.eda-connectome{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.eda-details{margin:16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0}
+.eda-details summary{cursor:pointer;font-weight:700}
+.eda-details summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.eda-details[open] summary{margin-bottom:14px}
+.eda-details .eda-grid{margin-top:12px}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.lane{grid-template-columns:minmax(0,1fr);gap:26px}.st:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-25px;transform:translateX(-50%)}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab lab" "trk val";padding-block:4px}.row .lab{grid-area:lab;text-align:left}.row .trk{grid-area:trk}.row .val{grid-area:val;font-size:14px}.axis .lab,.axis .val{display:none}.axis{grid-template-areas:"trk trk"}.tk.alt{display:none}.bells .row{grid-template-columns:3.6em minmax(0,1fr) auto;grid-template-areas:none}.bells .row .lab,.bells .row .trk,.bells .row .val{grid-area:auto}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px;white-space:normal;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left;font-weight:400}.stack td:first-child{font-weight:700}.stack td:first-child::before{content:none}}
+@media(max-width:600px){.eda-grid,.eda-connectome{grid-template-columns:minmax(0,1fr)}.eda-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.eda-metric{padding:11px}.eda-metric b{font-size:24px}.eda-card{padding:12px}}
 </style>
 </head>
 <body>
 <header class="band top">
 <div class="wrap">
-<nav class="nav" aria-label="Sections"><span class="brand">WiDS Datathon 2025 · PRML project</span><span class="links"><a href="#results">Results</a><a href="#method">Method</a><a href="#decisions">Decisions</a><a href="#table1">Table 1</a><a href="#repro">Reproducibility</a></span></nav>
+<nav class="nav" aria-label="Sections"><span class="brand">WiDS Datathon 2025 · PRML project</span><span class="links"><a href="#eda">EDA</a><a href="#results">Results</a><a href="#method">Method</a><a href="#decisions">Decisions</a><a href="#table1">Table 1</a><a href="#repro">Reproducibility</a></span></nav>
 <h1>{{TITLE_FINDING}}</h1>
 <p class="lede">We predict whether each child has an ADHD diagnosis and whether the child is female, from parent questionnaires and brain-connectivity scans, using traditional machine learning only. Every score here is 5-fold cross-validation on {{N_DEV}} development children; {{HOLD_LEDE}}.</p>
 <div class="figs">
@@ -112,6 +169,12 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 </div>
 </div>
 </header>
+
+<section class="band" id="eda" style="background:var(--panel)">
+<div class="wrap">
+{{EDA_SECTION}}
+</div>
+</section>
 
 <section class="band" id="results">
 <div class="wrap">
