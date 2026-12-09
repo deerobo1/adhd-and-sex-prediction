@@ -9,3 +9,5 @@ A one-page summary of the EDA, method and results. Result metrics are read from 
 - **Rebuild** after refreshing EDA data or editing either website source file: `python website/build_site.py` from the repository folder (the page builder uses the Python standard library only). Commit the new `index.html` and `eda_data.json` with your change.
 
 This folder is not part of the course submission: leave it out of the `rollno_code` zip.
+
+**Publishing the page:** the report and slide links point to `../docs/`, which works inside the repository. Where the PDFs are served beside the page (the hosted copy keeps them at `docs/`), publish a copy of `index.html` with `../docs/` replaced by `docs/`.

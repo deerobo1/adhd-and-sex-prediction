@@ -510,6 +510,8 @@ fill = {
     "SHUF_A": shuffle_adhd, "SHUF_S": shuffle_sex, "FIN_A": final_adhd, "FIN_S": final_sex,
     "PYTHON": python, "VERSIONS": esc(versions), "MINUTES": f"{float(minutes):.0f}", "RUN": run_started,
     "LB": " and ".join(f"{k} {v:.3f}" for k, v in LEADERBOARD.items()),
+    # The report and slide PDFs live in the repository's docs/ folder, beside website/.
+    "DOCS": "../docs/",
 }
 page = (HERE / "template.html").read_text(encoding="utf-8")
 page = page.replace("{{EDA_SECTION}}", eda_section())
