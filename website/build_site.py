@@ -473,8 +473,38 @@ def eda_section():
 """
 
 
+def page_images(name):
+    """The page images build_doc_pages.py rendered from docs/<name>.pdf."""
+    images = sorted((HERE / "pages").glob(f"{name}-*.jpg"))
+    assert images, f"no page images for {name}: run python website/build_doc_pages.py"
+    return images
+
+
+def jpeg_size(path):
+    """(width, height) of a baseline or progressive JPEG, read from its SOF marker."""
+    data = path.read_bytes()
+    i = 2
+    while i < len(data):
+        marker, length = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+        if marker in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        i += 2 + length
+    raise ValueError(f"no JPEG size in {path}")
+
+
+def doc_pages(name, label, figure=False):
+    images = page_images(name)
+    tags = []
+    for number, path in enumerate(images, start=1):
+        width, height = jpeg_size(path)
+        img = (f'<img src="pages/{path.name}" width="{width}" height="{height}" '
+               f'loading="lazy" alt="{label} {number} of {len(images)}">')
+        tags.append(f"<figure>{img}</figure>" if figure else img)
+    return "".join(tags)
+
+
 s = by_sex[FINAL]
-proof = [r for r in runs if r[2] == FINAL][-3:]
+proof = [r for r in runs if r[2] == FINAL][:3]       # the three proof runs right after the freeze
 fill = {
     "TITLE_FINDING": f"Tangent-space features for sex and LightGBM for ADHD lift the cross-validated score from "
                      f"{num(PREVIOUS):.3f} to {num(FINAL):.3f}",
@@ -510,8 +540,8 @@ fill = {
     "SHUF_A": shuffle_adhd, "SHUF_S": shuffle_sex, "FIN_A": final_adhd, "FIN_S": final_sex,
     "PYTHON": python, "VERSIONS": esc(versions), "MINUTES": f"{float(minutes):.0f}", "RUN": run_started,
     "LB": " and ".join(f"{k} {v:.3f}" for k, v in LEADERBOARD.items()),
-    # The report and slide PDFs live in the repository's docs/ folder, beside website/.
-    "DOCS": "../docs/",
+    "REPORT_PAGES": doc_pages("report", "Report page"), "SLIDE_PAGES": doc_pages("slides", "Slide", figure=True),
+    "REPORT_COUNT": str(len(page_images("report"))), "SLIDE_COUNT": str(len(page_images("slides"))),
 }
 page = (HERE / "template.html").read_text(encoding="utf-8")
 page = page.replace("{{EDA_SECTION}}", eda_section())

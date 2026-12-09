@@ -153,13 +153,28 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.lane{grid-template-columns:minmax(0,1fr);gap:26px}.st:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-25px;transform:translateX(-50%)}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab lab" "trk val";padding-block:4px}.row .lab{grid-area:lab;text-align:left}.row .trk{grid-area:trk}.row .val{grid-area:val;font-size:14px}.axis .lab,.axis .val{display:none}.axis{grid-template-areas:"trk trk"}.tk.alt{display:none}.bells .row{grid-template-columns:3.6em minmax(0,1fr) auto;grid-template-areas:none}.bells .row .lab,.bells .row .trk,.bells .row .val{grid-area:auto}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px;white-space:normal;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left;font-weight:400}.stack td:first-child{font-weight:700}.stack td:first-child::before{content:none}}
+.docs{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,4vw,48px)}
+.doc{max-width:960px;min-width:0}
+.doc h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.doc h3 small{font-weight:400;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paper{max-height:min(82vh,1000px);overflow-y:auto;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px;display:grid;gap:12px;overscroll-behavior:contain}
+.paper img,.deck img{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--rule);border-radius:4px}
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;border-radius:8px;scrollbar-width:thin}
+.deck:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.deck figure{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start}
+.deck-nav{display:flex;align-items:center;gap:12px;margin-top:12px}
+.deck-nav button{min-width:44px;min-height:44px;padding:0 16px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;cursor:pointer}
+.deck-nav button:hover{border-color:var(--accent)}
+.deck-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.deck-nav button:disabled{opacity:.45;cursor:default}
+.deck-nav output{color:var(--muted);font-variant-numeric:tabular-nums}
 @media(max-width:600px){.eda-grid,.eda-connectome{grid-template-columns:minmax(0,1fr)}.eda-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.eda-metric{padding:11px}.eda-metric b{font-size:24px}.eda-card{padding:12px}}
 </style>
 </head>
 <body>
 <header class="band top">
 <div class="wrap">
-<nav class="nav" aria-label="Sections"><span class="brand">WiDS Datathon 2025 · PRML project</span><span class="links"><a href="#eda">EDA</a><a href="#results">Results</a><a href="#method">Method</a><a href="#decisions">Decisions</a><a href="#table1">Table 1</a><a href="#repro">Reproducibility</a><a href="../docs/ADHD_sex_prediction_report.pdf">Report (PDF)</a><a href="../docs/ADHD_sex_prediction_slides.pdf">Slides (PDF)</a></span></nav>
+<nav class="nav" aria-label="Sections"><span class="brand">WiDS Datathon 2025 · PRML project</span><span class="links"><a href="#eda">EDA</a><a href="#results">Results</a><a href="#method">Method</a><a href="#decisions">Decisions</a><a href="#table1">Table 1</a><a href="#repro">Reproducibility</a><a href="#slides">Slides</a><a href="#report">Report</a></span></nav>
 <h1>Tangent-space features for sex and LightGBM for ADHD lift the cross-validated score from 0.774 to 0.819</h1>
 <p class="lede">We predict whether each child has an ADHD diagnosis and whether the child is female, from parent questionnaires and brain-connectivity scans, using traditional machine learning only. Every score here is 5-fold cross-validation on 970 development children; the 243 held-out children were opened once, after the model was frozen, and gave a project score of 0.816.</p>
 <div class="figs">
@@ -335,16 +350,30 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 <dl class="facts">
 <div><dt>Environment</dt><dd>Python 3.11.1; numpy / pandas / scikit-learn 2.4.6 / 3.0.3 / 1.9.1</dd></div>
 <div><dt>Randomness</dt><dd>one seed, 2025, for the split, folds and models; four fixed CPU threads</dd></div>
-<div><dt>Last run</dt><dd>2026-12-07 00:36, 34 minutes on a laptop</dd></div>
+<div><dt>Last run</dt><dd>2026-12-07 18:09, 38 minutes on a laptop</dd></div>
 <div><dt>Repeat runs</dt><dd>three fresh runs of the frozen notebook (2026-12-07 00:02 to 2026-12-07 01:09) logged the same holdout project score, 0.816</dd></div>
 </dl>
+</div>
+</section>
+
+<section class="band" id="docs" style="background:var(--panel)">
+<div class="wrap">
+<div class="head"><h2>The report and slides</h2><p>The submitted report and presentation, page by page. Step through the slides with the buttons or the arrow keys; scroll the report.</p></div>
+<div class="docs">
+<div class="doc" id="slides"><h3>Slides <small>8 slides</small></h3>
+<div class="deck" id="deck" tabindex="0" aria-label="Slides" aria-roledescription="carousel"><figure><img src="pages/slides-01.jpg" width="1600" height="900" loading="lazy" alt="Slide 1 of 8"></figure><figure><img src="pages/slides-02.jpg" width="1600" height="900" loading="lazy" alt="Slide 2 of 8"></figure><figure><img src="pages/slides-03.jpg" width="1600" height="900" loading="lazy" alt="Slide 3 of 8"></figure><figure><img src="pages/slides-04.jpg" width="1600" height="900" loading="lazy" alt="Slide 4 of 8"></figure><figure><img src="pages/slides-05.jpg" width="1600" height="900" loading="lazy" alt="Slide 5 of 8"></figure><figure><img src="pages/slides-06.jpg" width="1600" height="900" loading="lazy" alt="Slide 6 of 8"></figure><figure><img src="pages/slides-07.jpg" width="1600" height="900" loading="lazy" alt="Slide 7 of 8"></figure><figure><img src="pages/slides-08.jpg" width="1600" height="900" loading="lazy" alt="Slide 8 of 8"></figure></div>
+<div class="deck-nav"><button type="button" id="prev" aria-label="Previous slide">← Previous</button><button type="button" id="next" aria-label="Next slide">Next →</button><output id="count" aria-live="polite">1 / 8</output></div>
+</div>
+<div class="doc" id="report"><h3>Report <small>7 pages</small></h3>
+<div class="paper" tabindex="0" aria-label="Report pages"><img src="pages/report-01.jpg" width="1200" height="1698" loading="lazy" alt="Report page 1 of 7"><img src="pages/report-02.jpg" width="1200" height="1698" loading="lazy" alt="Report page 2 of 7"><img src="pages/report-03.jpg" width="1200" height="1698" loading="lazy" alt="Report page 3 of 7"><img src="pages/report-04.jpg" width="1200" height="1698" loading="lazy" alt="Report page 4 of 7"><img src="pages/report-05.jpg" width="1200" height="1698" loading="lazy" alt="Report page 5 of 7"><img src="pages/report-06.jpg" width="1200" height="1698" loading="lazy" alt="Report page 6 of 7"><img src="pages/report-07.jpg" width="1200" height="1698" loading="lazy" alt="Report page 7 of 7"></div></div>
+</div>
 </div>
 </section>
 
 <footer class="band">
 <div class="wrap">
 <p><b>Data.</b> WiDS Datathon 2025, Kaggle: <a href="https://www.kaggle.com/competitions/widsdatathon2025">kaggle.com/competitions/widsdatathon2025</a>. The model was frozen on 6 December 2026, and the holdout was then scored once.</p>
-<p><b>Report and slides.</b> <a href="../docs/ADHD_sex_prediction_report.pdf">Report (PDF, 7 pages)</a> · <a href="../docs/ADHD_sex_prediction_slides.pdf">Slides (PDF, 8 slides)</a></p>
+<p><b>Report and slides.</b> Shown above as page images; the PDFs are in the project repository, in <code>docs/</code>.</p>
 <p><b>References.</b></p>
 <ul>
 <li>Varoquaux, G. et al. (2010). Detection of brain functional-connectivity difference in post-stroke patients using group-level covariance modeling. MICCAI 2010, LNCS 6361, 200–208.</li>
@@ -353,5 +382,21 @@ footer ul{margin:6px 0 12px;padding-left:1.1em}
 </ul>
 </div>
 </footer>
+<script>
+{
+const deck = document.getElementById("deck"), slides = [...deck.children];
+const prev = document.getElementById("prev"), next = document.getElementById("next"), count = document.getElementById("count");
+let current = 0;
+const show = i => { i = Math.max(0, Math.min(slides.length - 1, i)); deck.scrollTo({left: slides[i].offsetLeft - deck.offsetLeft, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); };
+const update = () => { current = Math.round(deck.scrollLeft / Math.max(1, deck.clientWidth)); count.textContent = (current + 1) + " / " + slides.length; prev.disabled = current === 0; next.disabled = current === slides.length - 1; };
+prev.addEventListener("click", () => show(current - 1));
+next.addEventListener("click", () => show(current + 1));
+deck.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { e.preventDefault(); show(current - 1); } if (e.key === "ArrowRight") { e.preventDefault(); show(current + 1); } });
+let pending = 0;
+deck.addEventListener("scroll", () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(update); }, {passive: true});
+const ro = new ResizeObserver(update); ro.observe(deck);
+update();
+}
+</script>
 </body>
 </html>

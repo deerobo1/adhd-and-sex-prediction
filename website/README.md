@@ -10,4 +10,4 @@ A one-page summary of the EDA, method and results. Result metrics are read from 
 
 This folder is not part of the course submission: leave it out of the `rollno_code` zip.
 
-**Publishing the page:** the report and slide links point to `../docs/`, which works inside the repository. Where the PDFs are served beside the page (the hosted copy keeps them at `docs/`), publish a copy of `index.html` with `../docs/` replaced by `docs/`.
+**Report and slides:** the page shows `docs/ADHD_sex_prediction_report.pdf` and `docs/ADHD_sex_prediction_slides.pdf` as page images in `pages/`, because the hosted page runs in a sandboxed frame where browsers will not open a PDF. After replacing either PDF, run `python website/build_doc_pages.py` (needs PyMuPDF), then rebuild. Publish `index.html` together with the `pages/` folder.
