@@ -3,3 +3,4 @@
 2026-12-07 01:09  holdout project score 0.816  model: ADHD LightGBM (M + G), sex tangent average  seed: 2025
 2026-12-07 12:42  holdout project score 0.816  model: ADHD LightGBM (M + G), sex tangent average  seed: 2025
 2026-12-07 18:47  holdout project score 0.816  model: ADHD LightGBM (M + G), sex tangent average  seed: 2025
+2026-12-09 17:48  holdout project score 0.816  model: ADHD LightGBM (M + G), sex tangent average  seed: 2025
